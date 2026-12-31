@@ -1,0 +1,35 @@
+{
+  "name": "restora-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Restora multi-tenant, multi-branch restaurant management platform",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "argon2",
+      "esbuild",
+      "prisma"
+    ]
+  },
+  "scripts": {
+    "build": "pnpm -r --workspace-concurrency=1 build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm --filter @restora/api test",
+    "dev:api": "pnpm --filter @restora/api dev",
+    "prisma:generate": "pnpm --filter @restora/api prisma:generate",
+    "prisma:migrate": "pnpm --filter @restora/api prisma:migrate",
+    "prisma:seed": "pnpm --filter @restora/api prisma:seed",
+    "docker:up": "docker compose -f infrastructure/compose/docker-compose.base.yml -f infrastructure/compose/docker-compose.dev.yml --env-file .env up -d",
+    "docker:down": "docker compose -f infrastructure/compose/docker-compose.base.yml -f infrastructure/compose/docker-compose.dev.yml --env-file .env down"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}

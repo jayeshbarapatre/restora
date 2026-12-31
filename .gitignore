@@ -1,0 +1,51 @@
+# Node / pnpm
+node_modules/
+.pnpm-store/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# Prisma / DB / Backups / Local Runtime
+*.sql.gz
+*.dump
+*.dump.enc
+*.sha256
+infrastructure/postgres/backups/
+backups/
+.local/
+
+# Logs & OS & Test artifacts
+logs/
+*.log
+test-results/
+playwright-report/
+.DS_Store
+Thumbs.db
+
+# Flutter / Mobile / Android
+apps/mobile/.dart_tool/
+apps/mobile/.packages
+apps/mobile/build/
+apps/mobile/.flutter-plugins
+apps/mobile/.flutter-plugins-dependencies
+apps/mobile/android/.gradle/
+apps/mobile/android/app/build/
+*.apk
+*.aab
+*.keystore
+*.jks
+apps/customer-pwa/dev-dist/
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
+.idea/
