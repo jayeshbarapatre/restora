@@ -17,6 +17,10 @@ export function setOnSessionExpired(cb: (() => void) | null): void {
   onSessionExpiredCallback = cb;
 }
 
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || '/api/v1'
+).replace(/\/+$/, '');
+
 export async function refreshAccessTokenSingleFlight(): Promise<string | null> {
   if (refreshInFlight) {
     return refreshInFlight;
@@ -24,7 +28,7 @@ export async function refreshAccessTokenSingleFlight(): Promise<string | null> {
 
   refreshInFlight = (async () => {
     try {
-      const response = await fetch('/api/v1/auth/refresh', {
+      const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -62,7 +66,7 @@ export async function refreshAccessTokenSingleFlight(): Promise<string | null> {
 }
 
 export const apiClient = new RestoraApiClient({
-  baseUrl: '/api/v1',
+  baseUrl: API_BASE_URL,
   platform: 'ADMIN_WEB',
   getAccessToken: () => inMemoryAccessToken,
   onUnauthorized: refreshAccessTokenSingleFlight,
