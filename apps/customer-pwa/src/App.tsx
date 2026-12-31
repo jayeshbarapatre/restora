@@ -8,6 +8,11 @@ export function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        <Route path="/restora/:restaurantSlug" element={<RestaurantMenuPage />} />
+        <Route
+          path="/restora/:restaurantSlug/track/:trackingToken"
+          element={<OrderTrackingPage />}
+        />
         <Route path="/r/:restaurantSlug" element={<RestaurantMenuPage />} />
         <Route
           path="/r/:restaurantSlug/track/:trackingToken"
