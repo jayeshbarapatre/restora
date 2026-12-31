@@ -115,7 +115,7 @@ export const ProfileSecurityPage: React.FC = () => {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
-          <h2 className="mb-3 text-sm font-semibold text-ink">Account Profile</h2>
+          <h2 className="mb-3 text-sm font-semibold text-base-content">Account Profile</h2>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -152,7 +152,7 @@ export const ProfileSecurityPage: React.FC = () => {
         </Card>
 
         <Card>
-          <h2 className="mb-3 text-sm font-semibold text-ink">Change Password</h2>
+          <h2 className="mb-3 text-sm font-semibold text-base-content">Change Password</h2>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -189,11 +189,11 @@ export const ProfileSecurityPage: React.FC = () => {
       </div>
 
       <Card>
-        <h2 className="mb-3 text-sm font-semibold text-ink">Active Sessions</h2>
+        <h2 className="mb-3 text-sm font-semibold text-base-content">Active Sessions</h2>
         {sessionsLoading ? (
           <SkeletonBlock rows={3} />
         ) : (
-          <ul className="divide-y divide-border text-xs sm:text-sm">
+          <ul className="divide-y divide-base-300 text-xs sm:text-sm">
             {(sessions ?? []).map((s) => (
               <li
                 key={s.id}
@@ -203,11 +203,11 @@ export const ProfileSecurityPage: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone="neutral">{s.clientType}</Badge>
                     {s.isCurrent ? <Badge tone="success">Current Session</Badge> : null}
-                    <span className="font-medium text-ink">
+                    <span className="font-medium text-base-content">
                       {s.deviceName ?? 'Browser / Client'}
                     </span>
                   </div>
-                  <div className="font-mono text-xs text-ink-muted">
+                  <div className="text-xs text-base-content/70">
                     IP: {s.ipAddress ?? '—'} · Created{' '}
                     {new Date(s.createdAt).toLocaleString()}
                   </div>

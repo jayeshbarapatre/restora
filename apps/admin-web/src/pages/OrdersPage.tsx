@@ -48,6 +48,12 @@ export const OrdersPage: React.FC = () => {
 
   const basePath = `/restaurants/${selectedRestaurantId}/branches/${selectedBranchId}`;
 
+  // Dashboard counts and financial reports depend on orders
+  const invalidateDashboard = () =>
+    void queryClient.invalidateQueries({
+      queryKey: ['branches', selectedRestaurantId, selectedBranchId],
+    });
+
   const ordersQuery = useQuery({
     queryKey: ['branch-orders', selectedRestaurantId, selectedBranchId, statusFilter, advanceOnly],
     enabled: Boolean(selectedRestaurantId && selectedBranchId),
@@ -97,6 +103,7 @@ export const OrdersPage: React.FC = () => {
       setActionError(null);
       void queryClient.invalidateQueries({ queryKey: ['branch-orders'] });
       void queryClient.invalidateQueries({ queryKey: ['kitchen-orders'] });
+      invalidateDashboard();
     },
     onError: (err) => {
       setActionError(err instanceof Error ? err.message : 'Unable to update order status');
@@ -127,6 +134,7 @@ export const OrdersPage: React.FC = () => {
       setVerifyReason('');
       setActionError(null);
       void queryClient.invalidateQueries({ queryKey: ['branch-orders'] });
+      invalidateDashboard();
     },
     onError: (err) => {
       setActionError(err instanceof Error ? err.message : 'Payment verification failed');
@@ -157,6 +165,7 @@ export const OrdersPage: React.FC = () => {
       setCorrectionReason('');
       setActionError(null);
       void queryClient.invalidateQueries({ queryKey: ['branch-orders'] });
+      invalidateDashboard();
     },
     onError: (err) => {
       setActionError(err instanceof Error ? err.message : 'Correction failed');
@@ -195,7 +204,7 @@ export const OrdersPage: React.FC = () => {
 
       {actionError && <AlertBanner tone="error">{actionError}</AlertBanner>}
 
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5">
+      <div className="flex flex-wrap items-center gap-3 rounded-box border border-base-300 bg-base-100 p-3.5">
         <SelectField
           label="Status"
           value={statusFilter}
@@ -209,12 +218,12 @@ export const OrdersPage: React.FC = () => {
           <option value="DISPATCHED">Dispatched</option>
           <option value="COMPLETED">Completed</option>
         </SelectField>
-        <label className="mt-5 flex items-center gap-2 text-sm font-medium text-slate-700">
+        <label className="mt-5 flex items-center gap-2 text-sm font-medium text-base-content">
           <input
             type="checkbox"
             checked={advanceOnly}
             onChange={(e) => setAdvanceOnly(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300"
+            className="checkbox checkbox-primary checkbox-sm"
           />
           Advance Orders Only
         </label>
@@ -232,12 +241,12 @@ export const OrdersPage: React.FC = () => {
           {orders.map((order) => (
             <article
               key={order.id}
-              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+              className="card card-border border-base-300 bg-base-100 p-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-sm font-bold text-slate-900">
+                    <span className="text-sm font-bold text-base-content">
                       #{order.orderNumber}
                     </span>
                     <Badge tone={STATUS_TONE[order.status]}>{order.status}</Badge>
@@ -263,32 +272,32 @@ export const OrdersPage: React.FC = () => {
                       </Badge>
                     )}
                   </div>
-                  <p className="mt-1 text-sm font-medium text-slate-800">
+                  <p className="mt-1 text-sm font-medium text-base-content">
                     {order.customerName} ({order.customerPhone}) · {order.orderType}
                   </p>
                   {order.latestPayment?.utrNumber && (
-                    <p className="mt-0.5 font-mono text-xs text-slate-600">
+                    <p className="mt-0.5 text-xs text-base-content/70">
                       Claimed UTR: {order.latestPayment.utrNumber}
                     </p>
                   )}
                 </div>
 
                 <div className="text-right">
-                  <p className="tabular-nums text-lg font-bold text-slate-900">
+                  <p className="tabular-nums text-lg font-bold text-base-content">
                     ₹{order.totalAmount}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-base-content/70">
                     Items ₹{order.subtotalAmount} + Delivery ₹{order.deliveryFeeAmount}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-700">
+              <div className="mt-3 rounded-field bg-base-200 px-3 py-2 text-xs text-base-content">
                 {order.items
                   .map((i) => `${i.quantity}× ${i.itemNameSnapshot}`)
                   .join(', ')}
                 {order.specialInstructions && (
-                  <p className="mt-1 font-semibold text-amber-800">
+                  <p className="mt-1 font-semibold">
                     Note: {order.specialInstructions}
                   </p>
                 )}
@@ -305,6 +314,22 @@ export const OrdersPage: React.FC = () => {
                     Accept Order
                   </Button>
                 )}
+                {order.status === 'READY' &&
+                  order.orderType !== 'DELIVERY' &&
+                  can('order.status:accept_dispatch') && (
+                    <Button
+                      size="sm"
+                      loading={
+                        statusMutation.isPending &&
+                        statusMutation.variables?.orderId === order.id
+                      }
+                      onClick={() =>
+                        statusMutation.mutate({ orderId: order.id, toStatus: 'COMPLETED' })
+                      }
+                    >
+                      Mark Collected
+                    </Button>
+                  )}
                 {order.status === 'DISPATCHED' && can('order.status:accept_dispatch') && (
                   <Button
                     size="sm"
@@ -342,7 +367,7 @@ export const OrdersPage: React.FC = () => {
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center rounded-lg border border-emerald-600 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
+                  className="btn btn-success btn-sm"
                 >
                   WhatsApp Customer
                 </a>
@@ -359,7 +384,7 @@ export const OrdersPage: React.FC = () => {
         title={`Verify UPI Payment — #${verifyOrder?.orderNumber ?? ''}`}
       >
         <div className="space-y-4">
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-base-content/70">
             Verify incoming UPI credit of <strong>₹{verifyOrder?.totalAmount}</strong> in your
             branch bank/UPI app before marking as paid.
           </p>

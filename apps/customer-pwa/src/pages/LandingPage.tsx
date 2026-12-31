@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { QrCode } from 'lucide-react';
+import { ThemePicker } from '../components/ThemePicker';
 
 export function LandingPage() {
   const navigate = useNavigate();
@@ -15,15 +16,16 @@ export function LandingPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-stone-50 px-4">
-      <div className="w-full max-w-md rounded-3xl border border-stone-200 bg-white p-7 text-center shadow-sm">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-100 text-brand-700">
+    <main className="relative flex min-h-screen items-center justify-center bg-base-200 px-4">
+      <ThemePicker className="absolute right-3 top-3" />
+      <div className="w-full max-w-md card card-border border-base-300 bg-base-100 p-7 text-center shadow-sm">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-box bg-primary text-primary-content">
           <QrCode className="h-7 w-7" />
         </div>
-        <h1 className="mt-4 text-2xl font-extrabold text-zinc-900">
+        <h1 className="mt-4 text-2xl font-extrabold text-base-content">
           Restora Direct Ordering
         </h1>
-        <p className="mt-2 text-sm text-zinc-600">
+        <p className="mt-2 text-sm text-base-content/70">
           Scan your restaurant&apos;s QR code or enter the restaurant web address slug
           below to browse the menu and order directly.
         </p>
@@ -36,11 +38,11 @@ export function LandingPage() {
             onChange={(e) => setSlug(e.target.value)}
             placeholder="e.g. prabhu-egg-center"
             aria-label="Restaurant slug"
-            className="w-full rounded-xl border border-stone-300 px-3.5 py-3 text-sm focus:border-brand-600 focus:outline-none"
+            className="input input-lg w-full text-base"
           />
           <button
             type="submit"
-            className="min-h-[44px] w-full rounded-xl bg-brand-600 px-4 text-sm font-bold text-white hover:bg-brand-700"
+            className="btn btn-primary btn-lg w-full"
           >
             Open Restaurant Menu
           </button>

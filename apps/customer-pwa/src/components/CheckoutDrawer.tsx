@@ -1,20 +1,38 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type {
   DeliveryQuoteResult,
+  PublicMenuResponse,
   PublicRestaurantInfo,
 } from '@restora/shared-types';
 import {
   CheckCircle2,
   Compass,
-  Loader2,
   MapPin,
   ShieldCheck,
   Store,
   Truck,
   X,
 } from 'lucide-react';
-import { fetchDeliveryQuote, placePublicOrder } from '../lib/api';
-import { useCart } from '../lib/cart';
+import { fetchDeliveryQuote, fetchPublicMenu, placePublicOrder } from '../lib/api';
+import { useCart, type CartItem } from '../lib/cart';
+
+/** Reprices the cart with one branch's menu. Items missing from that menu are unavailable there. */
+function priceCartForBranch(items: CartItem[], menu: PublicMenuResponse) {
+  const prices = new Map(menu.items.map((m) => [m.id, m.price]));
+  const unavailable = items.filter((i) => !prices.has(i.menuItem.id));
+  const repriced = items.flatMap((i) => {
+    const price = prices.get(i.menuItem.id);
+    return price !== undefined && Number(price) !== Number(i.menuItem.price)
+      ? [{ item: i.menuItem, price }]
+      : [];
+  });
+  const subtotal = items.reduce(
+    (sum, i) => sum + Number(prices.get(i.menuItem.id) ?? 0) * i.quantity,
+    0
+  );
+  return { unavailable, repriced, subtotal };
+}
 
 interface CheckoutDrawerProps {
   open: boolean;
@@ -29,7 +47,7 @@ export function CheckoutDrawer({
   restaurant,
   onOrderCreated,
 }: CheckoutDrawerProps) {
-  const { items, subtotal, clearCart } = useCart();
+  const { items, subtotal: menuSubtotal, updateQuantity, clearCart } = useCart();
 
   const [orderType, setOrderType] = useState<'DELIVERY' | 'PICKUP'>('DELIVERY');
   const [selectedPickupBranchId, setSelectedPickupBranchId] = useState<string>(
@@ -67,7 +85,7 @@ export function CheckoutDrawer({
       fetchDeliveryQuote(restaurant.slug, {
         orderType: 'PICKUP',
         branchId: selectedPickupBranchId,
-        subtotalAmount: subtotal,
+        subtotalAmount: menuSubtotal,
       })
         .then((res) => setQuote(res))
         .catch((err) =>
@@ -75,9 +93,30 @@ export function CheckoutDrawer({
         )
         .finally(() => setQuoteLoading(false));
     }
-  }, [orderType, selectedPickupBranchId, open, restaurant.slug, subtotal]);
+  }, [orderType, selectedPickupBranchId, open, restaurant.slug, menuSubtotal]);
+
+  // The branch that will receive the order decides prices and availability
+  const orderBranchId =
+    orderType === 'PICKUP'
+      ? selectedPickupBranchId || undefined
+      : quote?.eligible
+        ? quote.selectedBranch?.id
+        : undefined;
+  const branchName = restaurant.branches.find((b) => b.id === orderBranchId)?.name;
+  const branchMenuQuery = useQuery({
+    queryKey: ['public-menu', restaurant.slug, orderBranchId],
+    queryFn: () => fetchPublicMenu(restaurant.slug, orderBranchId),
+    enabled: open && Boolean(orderBranchId),
+    staleTime: 0,
+  });
 
   if (!open) return null;
+
+  const branchCart =
+    orderBranchId && branchMenuQuery.data
+      ? priceCartForBranch(items, branchMenuQuery.data)
+      : null;
+  const subtotal = branchCart?.subtotal ?? menuSubtotal;
 
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
@@ -89,6 +128,7 @@ export function CheckoutDrawer({
       (pos) => {
         setLatitude(pos.coords.latitude.toFixed(6));
         setLongitude(pos.coords.longitude.toFixed(6));
+        setQuote(null);
       },
       () => {
         setQuoteError('Unable to read GPS location. Enter coordinates manually.');
@@ -110,7 +150,7 @@ export function CheckoutDrawer({
         orderType: 'DELIVERY',
         latitude: lat,
         longitude: lon,
-        subtotalAmount: subtotal,
+        subtotalAmount: menuSubtotal,
       });
       setQuote(result);
       if (!result.eligible) {
@@ -129,7 +169,7 @@ export function CheckoutDrawer({
     }
   };
 
-  const deliveryFee = quote?.eligible && quote.selectedBranch
+  const deliveryFee = orderType === 'DELIVERY' && quote?.eligible && quote.selectedBranch
     ? Number(quote.selectedBranch.deliveryFeeAmount)
     : 0;
   const grandTotal = subtotal + deliveryFee;
@@ -143,6 +183,26 @@ export function CheckoutDrawer({
       return;
     }
 
+    // Same limits as the API, so the customer is told which field to correct
+    const fieldError =
+      customerName.trim().length < 2
+        ? 'Please enter your full name.'
+        : !/^\+?[0-9]{10,15}$/.test(customerPhone.trim())
+          ? 'Please enter a valid phone number: at least 10 digits, without spaces.'
+          : orderType === 'PICKUP'
+            ? null
+            : addressLine1.trim().length < 4
+              ? 'Please enter your full address, such as house number and street.'
+              : city.trim().length < 2
+                ? 'Please enter your city.'
+                : postalCode.trim().length < 4
+                  ? 'Please enter a valid PIN code.'
+                  : null;
+    if (fieldError) {
+      setSubmitError(fieldError);
+      return;
+    }
+
     if (orderType === 'DELIVERY') {
       if (!quote?.eligible || !quote.selectedBranch) {
         setSubmitError('Please calculate an eligible delivery quote first.');
@@ -152,6 +212,22 @@ export function CheckoutDrawer({
 
     setSubmitting(true);
     try {
+      // Check the branch menu once more, so the customer never pays a total they have not seen
+      const latest = await branchMenuQuery.refetch();
+      if (!latest.data || latest.isError) {
+        setSubmitError('Unable to confirm prices for this branch. Please try again.');
+        return;
+      }
+      const latestCart = priceCartForBranch(items, latest.data);
+      if (latestCart.unavailable.length > 0) {
+        setSubmitError('Please remove the unavailable items before placing your order.');
+        return;
+      }
+      if (latestCart.subtotal.toFixed(2) !== subtotal.toFixed(2)) {
+        setSubmitError('Prices for this branch were just updated. Please check the new total.');
+        return;
+      }
+
       const created = await placePublicOrder(restaurant.slug, idempotencyKey, {
         orderType,
         paymentMethod: 'UPI',
@@ -196,22 +272,22 @@ export function CheckoutDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs sm:items-center sm:p-4"
+      className="modal modal-open modal-bottom sm:modal-middle"
       role="dialog"
       aria-modal="true"
       aria-label="Checkout"
     >
-      <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
-        <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4">
+      <div className="modal-box flex max-h-[92vh] flex-col overflow-hidden p-0">
+        <div className="flex items-center justify-between border-b border-base-300 px-5 py-4">
           <div>
-            <h2 className="text-lg font-bold text-zinc-900">Checkout</h2>
-            <p className="text-xs text-zinc-500">{restaurant.name} · UPI Only</p>
+            <h2 className="text-lg font-bold text-base-content">Checkout</h2>
+            <p className="text-xs text-base-content/70">{restaurant.name} · UPI Only</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close checkout"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-zinc-500 hover:bg-stone-100"
+            className="btn btn-circle btn-ghost"
           >
             <X className="h-5 w-5" />
           </button>
@@ -222,7 +298,7 @@ export function CheckoutDrawer({
           className="flex-1 space-y-5 overflow-y-auto px-5 py-4"
         >
           {/* Delivery vs Pickup */}
-          <div className="grid grid-cols-2 gap-2 rounded-2xl bg-stone-100 p-1">
+          <div className="tabs tabs-box grid grid-cols-2">
             <button
               type="button"
               onClick={() => {
@@ -230,10 +306,10 @@ export function CheckoutDrawer({
                 setQuote(null);
                 setQuoteError(null);
               }}
-              className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-all ${
+              className={`tab min-h-[44px] gap-2 font-semibold ${
                 orderType === 'DELIVERY'
-                  ? 'bg-white text-brand-700 shadow-sm'
-                  : 'text-zinc-600'
+                  ? 'tab-active'
+                  : ''
               }`}
             >
               <Truck className="h-4 w-4" />
@@ -243,12 +319,13 @@ export function CheckoutDrawer({
               type="button"
               onClick={() => {
                 setOrderType('PICKUP');
+                setQuote(null);
                 setQuoteError(null);
               }}
-              className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-all ${
+              className={`tab min-h-[44px] gap-2 font-semibold ${
                 orderType === 'PICKUP'
-                  ? 'bg-white text-brand-700 shadow-sm'
-                  : 'text-zinc-600'
+                  ? 'tab-active'
+                  : ''
               }`}
             >
               <Store className="h-4 w-4" />
@@ -258,12 +335,12 @@ export function CheckoutDrawer({
 
           {/* Customer Contact */}
           <div className="space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-base-content/70">
               Customer Details
             </h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block">
-                <span className="mb-1 block text-xs font-medium text-zinc-700">
+                <span className="mb-1 block text-xs font-medium text-base-content">
                   Full Name *
                 </span>
                 <input
@@ -272,11 +349,11 @@ export function CheckoutDrawer({
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="Aarav Patel"
-                  className="w-full rounded-xl border border-stone-300 px-3 py-2.5 text-sm focus:border-brand-600 focus:outline-none"
+                  className="input w-full"
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-medium text-zinc-700">
+                <span className="mb-1 block text-xs font-medium text-base-content">
                   Phone Number *
                 </span>
                 <input
@@ -285,7 +362,7 @@ export function CheckoutDrawer({
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="9876543210"
-                  className="w-full rounded-xl border border-stone-300 px-3 py-2.5 text-sm focus:border-brand-600 focus:outline-none"
+                  className="input w-full"
                 />
               </label>
             </div>
@@ -293,15 +370,15 @@ export function CheckoutDrawer({
 
           {/* Address or Pickup Branch */}
           {orderType === 'DELIVERY' ? (
-            <div className="space-y-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-3.5">
+            <div className="space-y-3 rounded-box border border-base-300 bg-base-200 p-3.5">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-600">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-base-content/70">
                   Delivery Address & Location
                 </h3>
                 <button
                   type="button"
                   onClick={handleUseCurrentLocation}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline"
+                  className="btn btn-ghost btn-xs"
                 >
                   <Compass className="h-3.5 w-3.5" />
                   Use GPS
@@ -314,7 +391,7 @@ export function CheckoutDrawer({
                 value={addressLine1}
                 onChange={(e) => setAddressLine1(e.target.value)}
                 placeholder="House / Flat, Street, Landmark"
-                className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm focus:border-brand-600 focus:outline-none"
+                className="input w-full"
               />
 
               <div className="grid grid-cols-2 gap-2.5">
@@ -324,7 +401,7 @@ export function CheckoutDrawer({
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="City"
-                  className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm focus:border-brand-600 focus:outline-none"
+                  className="input w-full"
                 />
                 <input
                   type="text"
@@ -332,7 +409,7 @@ export function CheckoutDrawer({
                   value={postalCode}
                   onChange={(e) => setPostalCode(e.target.value)}
                   placeholder="PIN Code"
-                  className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm focus:border-brand-600 focus:outline-none"
+                  className="input w-full"
                 />
               </div>
 
@@ -348,7 +425,7 @@ export function CheckoutDrawer({
                     setQuote(null);
                   }}
                   placeholder="Latitude (e.g. 23.0225)"
-                  className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm focus:border-brand-600 focus:outline-none"
+                  className="input w-full"
                 />
                 <input
                   type="number"
@@ -361,7 +438,7 @@ export function CheckoutDrawer({
                     setQuote(null);
                   }}
                   placeholder="Longitude (e.g. 72.5714)"
-                  className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm focus:border-brand-600 focus:outline-none"
+                  className="input w-full"
                 />
               </div>
 
@@ -369,10 +446,10 @@ export function CheckoutDrawer({
                 type="button"
                 onClick={handleCheckDeliveryQuote}
                 disabled={quoteLoading}
-                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-brand-600 bg-white px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60"
+                className="btn btn-outline btn-primary min-h-[44px] w-full"
               >
                 {quoteLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span className="loading loading-spinner loading-sm" />
                 ) : (
                   <MapPin className="h-4 w-4" />
                 )}
@@ -382,13 +459,13 @@ export function CheckoutDrawer({
           ) : (
             <div className="space-y-2">
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-base-content/70">
                   Select Pickup Branch
                 </span>
                 <select
                   value={selectedPickupBranchId}
                   onChange={(e) => setSelectedPickupBranchId(e.target.value)}
-                  className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm focus:border-brand-600 focus:outline-none"
+                  className="select w-full"
                 >
                   {restaurant.branches.map((b) => (
                     <option key={b.id} value={b.id}>
@@ -403,22 +480,22 @@ export function CheckoutDrawer({
           {quoteError && (
             <div
               role="alert"
-              className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"
+              className="alert alert-error px-3.5 py-2.5 text-xs font-medium"
             >
               {quoteError}
             </div>
           )}
 
           {quote?.eligible && quote.selectedBranch && (
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs text-emerald-950">
+            <div className="alert alert-success block p-3.5 text-xs">
               <div className="flex items-center gap-2 font-semibold">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                <CheckCircle2 className="h-4 w-4" />
                 <span>
                   Assigned Branch: {quote.selectedBranch.name} ({quote.selectedBranch.city})
                 </span>
               </div>
               {quote.selectedBranch.distanceKm !== null && (
-                <p className="mt-1 text-emerald-800">
+                <p className="mt-1">
                   Road distance: {quote.selectedBranch.distanceKm.toFixed(2)} km · Billable:{' '}
                   {quote.selectedBranch.billableKm} km
                 </p>
@@ -427,7 +504,7 @@ export function CheckoutDrawer({
           )}
 
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-zinc-700">
+            <span className="mb-1 block text-xs font-medium text-base-content">
               Cooking / Delivery Instructions (optional)
             </span>
             <input
@@ -435,18 +512,18 @@ export function CheckoutDrawer({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Extra butter, call on arrival..."
-              className="w-full rounded-xl border border-stone-300 px-3 py-2.5 text-sm focus:border-brand-600 focus:outline-none"
+              className="input w-full"
             />
           </label>
 
           {/* Advance Order Scheduling */}
-          <div className="space-y-2 rounded-2xl border border-stone-200 bg-stone-50/70 p-3.5">
-            <label className="flex items-center gap-2 text-xs font-semibold text-zinc-800">
+          <div className="space-y-2 rounded-box border border-base-300 bg-base-200 p-3.5">
+            <label className="flex items-center gap-2 text-xs font-semibold text-base-content">
               <input
                 type="checkbox"
                 checked={isAdvanceOrder}
                 onChange={(e) => setIsAdvanceOrder(e.target.checked)}
-                className="h-4 w-4 rounded border-stone-300 text-brand-600"
+                className="checkbox checkbox-primary checkbox-sm"
               />
               Schedule as Advance Order (future date &amp; time)
             </label>
@@ -457,18 +534,57 @@ export function CheckoutDrawer({
                 aria-label="Scheduled delivery or pickup time"
                 value={scheduledForLocal}
                 onChange={(e) => setScheduledForLocal(e.target.value)}
-                className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
+                className="input w-full"
               />
             )}
           </div>
 
+          {branchCart && branchCart.unavailable.length > 0 && (
+            <div role="alert" className="alert alert-warning alert-soft block p-3.5 text-xs">
+              <p className="font-semibold text-base-content">
+                Not available at {branchName}. Remove to continue:
+              </p>
+              <ul className="mt-2 space-y-2">
+                {branchCart.unavailable.map(({ menuItem }) => (
+                  <li key={menuItem.id} className="flex items-center justify-between gap-3">
+                    <span className="min-w-0 break-words text-base-content">{menuItem.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => updateQuantity(menuItem.id, 0)}
+                      aria-label={`Remove ${menuItem.name}`}
+                      className="btn btn-outline btn-sm shrink-0"
+                    >
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {branchCart && branchCart.repriced.length > 0 && (
+            <div role="status" className="alert alert-info alert-soft block p-3.5 text-xs">
+              <p className="font-semibold text-base-content">Prices at {branchName}</p>
+              <ul className="mt-1 space-y-1">
+                {branchCart.repriced.map(({ item, price }) => (
+                  <li key={item.id} className="flex justify-between gap-3 text-base-content">
+                    <span className="min-w-0 break-words">{item.name}</span>
+                    <span className="shrink-0 tabular-nums">
+                      <s className="opacity-70">₹{item.price}</s> ₹{price}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {/* Price Breakdown */}
-          <div className="space-y-2 rounded-2xl border border-stone-200 bg-stone-50 p-4 text-sm">
-            <div className="flex justify-between text-zinc-600">
+          <div className="space-y-2 rounded-box border border-base-300 bg-base-200 p-4 text-sm">
+            <div className="flex justify-between text-base-content/70">
               <span>Item Total</span>
               <span className="tabular-nums font-medium">₹{subtotal.toFixed(2)}</span>
             </div>
-            <div className="flex justify-between text-zinc-600">
+            <div className="flex justify-between text-base-content/70">
               <span>Delivery Fee</span>
               <span className="tabular-nums font-medium">
                 {orderType === 'PICKUP'
@@ -478,15 +594,15 @@ export function CheckoutDrawer({
                   : 'Calculate above'}
               </span>
             </div>
-            <div className="flex justify-between border-t border-stone-200 pt-2 text-base font-bold text-zinc-900">
+            <div className="flex justify-between border-t border-base-300 pt-2 text-base font-bold text-base-content">
               <span>Grand Total</span>
               <span className="tabular-nums">₹{grandTotal.toFixed(2)}</span>
             </div>
           </div>
 
-          <div className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-            <span>
+          <div className="alert alert-warning alert-soft items-start px-3 py-2.5 text-xs">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+            <span className="text-base-content">
               Online orders accept <strong>UPI only</strong> (no Cash on Delivery). After
               placing your order, scan the branch UPI QR or tap Pay via UPI App.
             </span>
@@ -495,7 +611,7 @@ export function CheckoutDrawer({
           {submitError && (
             <div
               role="alert"
-              className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"
+              className="alert alert-error px-3.5 py-2.5 text-xs font-medium"
             >
               {submitError}
             </div>
@@ -503,10 +619,10 @@ export function CheckoutDrawer({
 
           <button
             type="submit"
-            disabled={submitting}
-            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-brand-600 px-5 text-sm font-bold text-white shadow-md transition-colors hover:bg-brand-700 disabled:opacity-60"
+            disabled={submitting || Boolean(branchCart?.unavailable.length)}
+            className="btn btn-primary btn-lg h-auto min-h-12 w-full py-2 text-base"
           >
-            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+            {submitting && <span className="loading loading-spinner loading-sm" />}
             Place Order & Proceed to UPI (₹{grandTotal.toFixed(2)})
           </button>
         </form>

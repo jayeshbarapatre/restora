@@ -112,8 +112,8 @@ export const AuditLogsPage: React.FC = () => {
               header: 'Entity',
               render: (l) => (
                 <div className="font-mono text-xs">
-                  <div className="text-ink">{l.entityType}</div>
-                  <div className="text-ink-muted">{l.entityId ?? '—'}</div>
+                  <div className="text-base-content">{l.entityType}</div>
+                  <div className="text-base-content/70">{l.entityId ?? '—'}</div>
                 </div>
               ),
             },
@@ -121,7 +121,7 @@ export const AuditLogsPage: React.FC = () => {
               key: 'platform',
               header: 'Source',
               render: (l) => (
-                <span className="font-mono text-xs text-ink-muted">
+                <span className="font-mono text-xs text-base-content/70">
                   {l.clientPlatform}
                 </span>
               ),
@@ -130,7 +130,7 @@ export const AuditLogsPage: React.FC = () => {
               key: 'time',
               header: 'Timestamp',
               render: (l) => (
-                <span className="font-mono text-xs text-ink-muted tabular-nums">
+                <span className="text-xs text-base-content/70 tabular-nums">
                   {new Date(l.createdAt).toLocaleString()}
                 </span>
               ),
@@ -148,14 +148,14 @@ export const AuditLogsPage: React.FC = () => {
                 >
                   {l.action}
                 </Badge>
-                <span className="font-mono text-[11px] text-ink-muted">
+                <span className="font-mono text-[11px] text-base-content/70">
                   {l.clientPlatform}
                 </span>
               </div>
-              <div className="font-mono text-xs text-ink">
+              <div className="font-mono text-xs text-base-content">
                 {l.entityType} {l.entityId ? `· ${l.entityId.slice(0, 12)}` : ''}
               </div>
-              <div className="font-mono text-[11px] text-ink-muted tabular-nums">
+              <div className="text-[11px] text-base-content/70 tabular-nums">
                 {new Date(l.createdAt).toLocaleString()}
               </div>
             </div>

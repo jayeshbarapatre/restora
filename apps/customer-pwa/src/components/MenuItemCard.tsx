@@ -14,18 +14,18 @@ const FOOD_TYPE_BADGE: Record<
 > = {
   VEG: {
     label: 'Veg',
-    dotClass: 'bg-emerald-600',
-    borderClass: 'border-emerald-600',
+    dotClass: 'bg-success',
+    borderClass: 'border-success',
   },
   EGG: {
     label: 'Egg',
-    dotClass: 'bg-amber-500',
-    borderClass: 'border-amber-500',
+    dotClass: 'bg-warning',
+    borderClass: 'border-warning',
   },
   NON_VEG: {
     label: 'Non-Veg',
-    dotClass: 'bg-rose-600',
-    borderClass: 'border-rose-600',
+    dotClass: 'bg-error',
+    borderClass: 'border-error',
   },
 };
 
@@ -38,10 +38,10 @@ export function MenuItemCard({
   const badge = FOOD_TYPE_BADGE[item.foodType];
 
   return (
-    <article className="flex gap-3 rounded-2xl border border-stone-200 bg-white p-3.5 shadow-sm transition-shadow hover:shadow-md">
+    <article className="card card-border flex-row gap-3 border-base-300 bg-base-100 p-3.5 transition-shadow hover:shadow-md">
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
         <div>
-          <div className="mb-1 flex items-center gap-2">
+          <div className="mb-1 flex flex-wrap items-center gap-2">
             <span
               className={`inline-flex h-4 w-4 items-center justify-center rounded-sm border ${badge.borderClass}`}
               title={badge.label}
@@ -49,22 +49,27 @@ export function MenuItemCard({
             >
               <span className={`h-2 w-2 rounded-full ${badge.dotClass}`} />
             </span>
-            <span className="text-xs font-medium uppercase tracking-wide text-stone-500">
+            <span className="text-xs font-medium uppercase tracking-wide text-base-content/70">
               {item.categoryName}
             </span>
+            {item.onlyAtBranchName && (
+              <span className="badge badge-soft badge-primary badge-sm">
+                Only at {item.onlyAtBranchName}
+              </span>
+            )}
           </div>
-          <h3 className="text-base font-semibold leading-snug text-zinc-900">
+          <h3 className="text-base font-semibold leading-snug text-base-content">
             {item.name}
           </h3>
           {item.description && (
-            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-zinc-500">
+            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-base-content/70">
               {item.description}
             </p>
           )}
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-1">
-          <span className="tabular-nums text-base font-bold text-zinc-900">
+          <span className="tabular-nums text-base font-bold text-base-content">
             ₹{Number(item.price).toFixed(2)}
           </span>
 
@@ -72,18 +77,18 @@ export function MenuItemCard({
             <button
               type="button"
               onClick={onAdd}
-              className="inline-flex min-h-[44px] min-w-[88px] items-center justify-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-3.5 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-100 active:scale-[0.98]"
+              className="btn btn-primary min-h-[44px] min-w-[88px]"
             >
               <Plus className="h-4 w-4" />
               Add
             </button>
           ) : (
-            <div className="inline-flex min-h-[44px] items-center rounded-xl bg-brand-600 text-white shadow-sm">
+            <div className="join items-center bg-primary text-primary-content rounded-field">
               <button
                 type="button"
                 aria-label={`Decrease quantity of ${item.name}`}
                 onClick={() => onUpdateQty(quantity - 1)}
-                className="flex h-[44px] w-[40px] items-center justify-center rounded-l-xl hover:bg-brand-700"
+                className="btn btn-primary join-item h-[44px] w-[40px] px-0"
               >
                 <Minus className="h-4 w-4" />
               </button>
@@ -97,7 +102,7 @@ export function MenuItemCard({
                 type="button"
                 aria-label={`Increase quantity of ${item.name}`}
                 onClick={() => onUpdateQty(quantity + 1)}
-                className="flex h-[44px] w-[40px] items-center justify-center rounded-r-xl hover:bg-brand-700"
+                className="btn btn-primary join-item h-[44px] w-[40px] px-0"
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -106,7 +111,7 @@ export function MenuItemCard({
         </div>
       </div>
 
-      <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-stone-100">
+      <div className="h-24 w-24 shrink-0 overflow-hidden rounded-field bg-base-200">
         {item.imageUrl ? (
           <img
             src={item.imageUrl}
@@ -115,7 +120,7 @@ export function MenuItemCard({
             className="h-full w-full object-cover"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-stone-400">
+          <div className="flex h-full w-full items-center justify-center text-base-content/50">
             <Utensils className="h-7 w-7" />
           </div>
         )}

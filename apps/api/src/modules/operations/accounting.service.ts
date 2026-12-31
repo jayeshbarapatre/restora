@@ -5,6 +5,7 @@ import type {
   ReportPeriod,
 } from '@restora/shared-types';
 import { ValidationError } from '../../common/errors.js';
+import { computeOnlineRevenue } from './online-revenue.service.js';
 
 export function convertUnitQuantity(
   qty: Prisma.Decimal,
@@ -93,7 +94,7 @@ export async function computeBranchFinancialReport(
   const endExclusive = new Date(`${endDate}T00:00:00.000Z`);
   endExclusive.setUTCDate(endExclusive.getUTCDate() + 1);
 
-  const [sales, expenses, cogsEntries, payrollEntries, purchases, payrollPayments] =
+  const [sales, expenses, cogsEntries, payrollEntries, purchases, payrollPayments, online] =
     await Promise.all([
       prisma.manualSaleEntry.findMany({
         where: {
@@ -149,6 +150,7 @@ export async function computeBranchFinancialReport(
         },
         _sum: { amount: true },
       }),
+      computeOnlineRevenue(prisma, restaurantId, branchId, startDate, endDate),
     ]);
 
   const zero = new Prisma.Decimal(0);
@@ -160,6 +162,9 @@ export async function computeBranchFinancialReport(
     discounts = discounts.plus(s.discountAmount);
     refunds = refunds.plus(s.refundAmount);
   }
+  const counterRevenue = revenue;
+  revenue = revenue.plus(online.gross);
+  refunds = refunds.plus(online.refunds);
   const netRevenue = revenue.minus(discounts).minus(refunds);
 
   let costOfGoodsSold = zero;
@@ -198,6 +203,8 @@ export async function computeBranchFinancialReport(
     startDate,
     endDate,
     revenue: revenue.toFixed(2),
+    counterRevenue: counterRevenue.toFixed(2),
+    onlineRevenue: online.gross.toFixed(2),
     discounts: discounts.toFixed(2),
     refunds: refunds.toFixed(2),
     netRevenue: netRevenue.toFixed(2),
@@ -213,7 +220,7 @@ export async function computeBranchFinancialReport(
       inventoryPurchasesTotal: (purchases._sum.totalAmount ?? zero).toFixed(2),
       payrollCashPaidTotal: (payrollPayments._sum.amount ?? zero).toFixed(2),
       accountingRule:
-        'COGS uses inventory consumption/wastage only (purchases excluded from double counting). Salaries use finalized payroll net pay (cash payroll disbursements excluded from double counting).',
+        'COGS uses inventory consumption/wastage only (purchases excluded from double counting). Salaries use finalized payroll net pay (cash payroll disbursements excluded from double counting). Online orders count once completed and payment-verified, so do not type them into Daily Sales.',
     },
   };
 }

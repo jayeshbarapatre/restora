@@ -301,6 +301,8 @@ model Branch {
   manualSaleEntries     ManualSaleEntry[]
   expenses              Expense[]
   staffProfiles         StaffProfile[]
+  salesTargets          BranchSalesTarget[]
+  ownMenuItems          MenuItem[]
   transfersFrom         StaffTransferHistory[] @relation("TransferFromBranch")
   transfersTo           StaffTransferHistory[] @relation("TransferToBranch")
   attendanceRecords     AttendanceRecord[]
@@ -315,6 +317,7 @@ model Branch {
   recipes               Recipe[]
   branchMenuItems       BranchMenuItem[]
   deliveryConfigs       BranchDeliveryConfig[]
+  customers             Customer[]
   orders                Order[]
   orderItems            OrderItem[]
   orderStatusHistories  OrderStatusHistory[]
@@ -626,6 +629,23 @@ model Notification {
 
   @@index([userId, isRead, createdAt(sort: Desc)])
   @@map("notifications")
+}
+
+/// Monthly revenue target of one branch
+model BranchSalesTarget {
+  id              String   @id @default(uuid()) @db.Uuid
+  restaurantId    String   @map("restaurant_id") @db.Uuid
+  branchId        String   @map("branch_id") @db.Uuid
+  monthStart      DateTime @map("month_start") @db.Date
+  targetAmount    Decimal  @map("target_amount") @db.Decimal(12, 2)
+  updatedByUserId String?  @map("updated_by_user_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  branch Branch @relation(fields: [restaurantId, branchId], references: [restaurantId, id], onDelete: Restrict)
+
+  @@unique([branchId, monthStart])
+  @@map("branch_sales_targets")
 }
 
 model ManualSaleEntry {
@@ -955,6 +975,8 @@ model SupplierPayment {
 model MenuItem {
   id           String   @id @default(uuid()) @db.Uuid
   restaurantId String   @map("restaurant_id") @db.Uuid
+  /// Null: shared by all branches. Set: only this branch sells it.
+  branchId     String?  @map("branch_id") @db.Uuid
   name         String   @db.VarChar(120)
   categoryName String   @map("category_name") @db.VarChar(80)
   description  String?  @db.VarChar(400)
@@ -966,11 +988,13 @@ model MenuItem {
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   restaurant      Restaurant       @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  branch          Branch?          @relation(fields: [restaurantId, branchId], references: [restaurantId, id], onDelete: Restrict)
   recipes         Recipe[]
   branchMenuItems BranchMenuItem[]
   orderItems      OrderItem[]
 
-  @@unique([restaurantId, name])
+  /// The migration creates this with NULLS NOT DISTINCT, so shared names stay unique too
+  @@unique([restaurantId, branchId, name])
   @@map("menu_items")
 }
 
@@ -1012,22 +1036,26 @@ model BranchDeliveryConfig {
 model Customer {
   id           String   @id @default(uuid()) @db.Uuid
   restaurantId String   @map("restaurant_id") @db.Uuid
+  branchId     String   @map("branch_id") @db.Uuid
   fullName     String   @map("full_name") @db.VarChar(120)
   phone        String   @db.VarChar(20)
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   restaurant Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  branch     Branch            @relation(fields: [restaurantId, branchId], references: [restaurantId, id], onDelete: Restrict)
   addresses  CustomerAddress[]
   orders     Order[]
 
-  @@unique([restaurantId, phone])
+  @@unique([branchId, phone])
+  @@unique([restaurantId, branchId, id])
   @@map("customers")
 }
 
 model CustomerAddress {
   id           String   @id @default(uuid()) @db.Uuid
   restaurantId String   @map("restaurant_id") @db.Uuid
+  branchId     String   @map("branch_id") @db.Uuid
   customerId   String   @map("customer_id") @db.Uuid
   addressLine  String   @map("address_line") @db.VarChar(300)
   landmark     String?  @db.VarChar(160)
@@ -1036,9 +1064,23 @@ model CustomerAddress {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
-  customer   Customer   @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customer   Customer   @relation(fields: [restaurantId, branchId, customerId], references: [restaurantId, branchId, id], onDelete: Cascade, onUpdate: Restrict)
 
+  @@index([customerId])
   @@map("customer_addresses")
+}
+
+/// Customers and addresses the Stage 1 migration could not place in a branch, kept in full.
+model CustomerBranchMigrationIssue {
+  id           String   @id @default(uuid()) @db.Uuid
+  restaurantId String   @map("restaurant_id") @db.Uuid
+  recordType   String   @map("record_type") @db.VarChar(32)
+  recordId     String   @map("record_id") @db.Uuid
+  reason       String   @db.VarChar(64)
+  recordJson   Json     @map("record_json")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("customer_branch_migration_issues")
 }
 
 model Order {
@@ -1070,7 +1112,7 @@ model Order {
 
   restaurant       Restaurant             @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
   branch           Branch                 @relation(fields: [restaurantId, branchId], references: [restaurantId, id], onDelete: Restrict)
-  customer         Customer?              @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customer         Customer?              @relation(fields: [restaurantId, branchId, customerId], references: [restaurantId, branchId, id], onDelete: Restrict, onUpdate: Restrict)
   items            OrderItem[]
   statusHistory    OrderStatusHistory[]
   payments         PaymentTransaction[]
@@ -1082,6 +1124,7 @@ model Order {
   @@unique([restaurantId, idempotencyKey])
   @@index([restaurantId, branchId, createdAt(sort: Desc)])
   @@index([restaurantId, branchId, isAdvanceOrder, scheduledFor])
+  @@index([customerId])
   @@map("orders")
 }
 

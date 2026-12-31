@@ -185,8 +185,8 @@ export const OwnersPage: React.FC = () => {
               header: 'Owner',
               render: (o) => (
                 <div>
-                  <div className="font-medium text-ink">{o.user.fullName}</div>
-                  <div className="font-mono text-xs text-ink-muted">
+                  <div className="font-medium text-base-content">{o.user.fullName}</div>
+                  <div className="text-xs text-base-content/70">
                     {o.user.email ?? o.user.phone}
                   </div>
                 </div>
@@ -197,8 +197,8 @@ export const OwnersPage: React.FC = () => {
               header: 'Restaurant / Branch',
               render: (o) => (
                 <div className="text-xs">
-                  <div className="font-medium text-ink">{o.restaurant.name}</div>
-                  <div className="text-ink-muted">
+                  <div className="font-medium text-base-content">{o.restaurant.name}</div>
+                  <div className="text-base-content/70">
                     Branch: {o.branch?.name ?? 'N/A'} ({o.branch?.code})
                   </div>
                 </div>
@@ -228,14 +228,14 @@ export const OwnersPage: React.FC = () => {
             <div className="space-y-2">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="font-semibold text-ink">{o.user.fullName}</div>
-                  <div className="font-mono text-xs text-ink-muted">
+                  <div className="font-semibold text-base-content">{o.user.fullName}</div>
+                  <div className="text-xs text-base-content/70">
                     {o.user.email ?? o.user.phone}
                   </div>
                 </div>
                 <Badge tone={statusTone(o.status)}>{o.status}</Badge>
               </div>
-              <div className="text-xs text-ink-muted">
+              <div className="text-xs text-base-content/70">
                 {o.restaurant.name} → {o.branch?.name}
               </div>
               <Button

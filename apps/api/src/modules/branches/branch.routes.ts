@@ -1219,7 +1219,9 @@ export function createBranchRouter(
         async (tx) => {
           const [branch, menuItem] = await Promise.all([
             tx.branch.findFirst({ where: { id: branchId, restaurantId } }),
-            tx.menuItem.findFirst({ where: { id: menuItemId, restaurantId } }),
+            tx.menuItem.findFirst({
+              where: { id: menuItemId, restaurantId, OR: [{ branchId: null }, { branchId }] },
+            }),
           ]);
           if (!branch) throw new NotFoundError('Branch not found');
           if (!menuItem) throw new NotFoundError('Menu item not found');

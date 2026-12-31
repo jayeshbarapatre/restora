@@ -1,11 +1,13 @@
 import { Router } from 'express';
 import { Prisma, type PrismaClient } from '@prisma/client';
+import type { BranchMonthlyTargetProgress } from '@restora/shared-types';
 import { z } from 'zod';
 import {
   createExpenseSchema,
   createManualSaleSchema,
   financialReportQuerySchema,
   paginationQuerySchema,
+  setSalesTargetSchema,
   uuidSchema,
 } from '@restora/shared-validation';
 import {
@@ -18,6 +20,11 @@ import type { AuthMiddleware } from '../../middleware/auth-rbac.js';
 import { validateRequest } from '../../middleware/validate.js';
 import { writeAuditLog } from '../audit-logs/audit.service.js';
 import { computeBranchFinancialReport } from './accounting.service.js';
+import {
+  countOnlineOrders,
+  getRestaurantTimezone,
+  localDateString,
+} from './online-revenue.service.js';
 
 const branchParamsSchema = z.object({
   restaurantId: uuidSchema,
@@ -41,7 +48,8 @@ export function createSalesExpensesRouter(
     asyncHandler(async (req, res) => {
       const restaurantId = getRouteParam(req, 'restaurantId');
       const branchId = getRouteParam(req, 'branchId');
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const timezone = await getRestaurantTimezone(prisma, restaurantId);
+      const todayStr = localDateString(timezone);
       const todayDt = new Date(`${todayStr}T00:00:00.000Z`);
 
       const hasFinancialAccess =
@@ -56,7 +64,7 @@ export function createSalesExpensesRouter(
           (g) => g.restaurantId === restaurantId && g.branchId === branchId
         );
 
-      const [inventoryItems, attendanceRows, salesRows] = await Promise.all([
+      const [inventoryItems, attendanceRows, salesRows, onlineOrders] = await Promise.all([
         prisma.inventoryItem.findMany({
           where: { restaurantId, branchId, isActive: true },
           select: { currentStock: true, reorderLevel: true },
@@ -69,6 +77,7 @@ export function createSalesExpensesRouter(
           where: { restaurantId, branchId, saleDate: todayDt },
           select: { orderCount: true },
         }),
+        countOnlineOrders(prisma, restaurantId, branchId, todayStr, timezone),
       ]);
 
       const inventoryAlertsCount = inventoryItems.filter((item) =>
@@ -83,19 +92,48 @@ export function createSalesExpensesRouter(
         totalMarked: attendanceRows.length,
       };
 
-      const ordersCount = salesRows.reduce((sum, r) => sum + r.orderCount, 0);
+      const ordersCount =
+        salesRows.reduce((sum, r) => sum + r.orderCount, 0) + onlineOrders.completedToday;
 
       let salesToday: string | null = null;
       let expensesToday: string | null = null;
       let netProfitEstimate: string | null = null;
+      let monthlyTarget: BranchMonthlyTargetProgress | null = null;
 
       if (hasFinancialAccess) {
-        const dailyReport = await computeBranchFinancialReport(
-          prisma,
-          restaurantId,
-          branchId,
-          { period: 'DAILY', date: todayStr }
-        );
+        const month = todayStr.slice(0, 7);
+        const [dailyReport, monthlyReport, target] = await Promise.all([
+          computeBranchFinancialReport(prisma, restaurantId, branchId, {
+            period: 'DAILY',
+            date: todayStr,
+          }),
+          computeBranchFinancialReport(prisma, restaurantId, branchId, {
+            period: 'MONTHLY',
+            date: todayStr,
+          }),
+          prisma.branchSalesTarget.findUnique({
+            where: {
+              branchId_monthStart: {
+                branchId,
+                monthStart: new Date(`${month}-01T00:00:00.000Z`),
+              },
+            },
+          }),
+        ]);
+        monthlyTarget = {
+          month,
+          targetAmount: target?.targetAmount.toFixed(2) ?? null,
+          achievedAmount: monthlyReport.netRevenue,
+          remainingAmount: target
+            ? Prisma.Decimal.max(
+                0,
+                target.targetAmount.minus(monthlyReport.netRevenue)
+              ).toFixed(2)
+            : null,
+          // Includes today
+          daysLeft:
+            Number(monthlyReport.endDate.slice(8)) - Number(todayStr.slice(8)) + 1,
+        };
         salesToday = dailyReport.netRevenue;
         const expensesSum = new Prisma.Decimal(dailyReport.rent)
           .plus(dailyReport.utilities)
@@ -111,10 +149,64 @@ export function createSalesExpensesRouter(
         expensesToday,
         netProfitEstimate,
         ordersCount,
-        pendingOrdersCount: 0,
+        pendingOrdersCount: onlineOrders.pending,
+        onlineCompletedTodayCount: onlineOrders.completedToday,
+        completedAwaitingPaymentCount: onlineOrders.completedAwaitingPayment,
+        monthlyTarget,
         inventoryAlertsCount,
         attendanceToday,
       });
+    })
+  );
+
+  // Monthly revenue target of one branch (creates or replaces the target for that month)
+  router.put(
+    '/:restaurantId/branches/:branchId/sales-target',
+    validateRequest({ params: branchParamsSchema, body: setSalesTargetSchema }),
+    authMiddleware.requireBranchPermission('financial.pnl:read', {
+      writeMode: 'READ_WRITE',
+    }),
+    asyncHandler(async (req, res) => {
+      const restaurantId = getRouteParam(req, 'restaurantId');
+      const branchId = getRouteParam(req, 'branchId');
+      const { month, targetAmount } = req.body as { month: string; targetAmount: number };
+      const key = {
+        branchId_monthStart: {
+          branchId,
+          monthStart: new Date(`${month}-01T00:00:00.000Z`),
+        },
+      };
+
+      const saved = await prisma.$transaction(async (tx) => {
+        const before = await tx.branchSalesTarget.findUnique({ where: key });
+        const next = await tx.branchSalesTarget.upsert({
+          where: key,
+          update: { targetAmount, updatedByUserId: req.auth!.user.id },
+          create: {
+            restaurantId,
+            branchId,
+            monthStart: key.branchId_monthStart.monthStart,
+            targetAmount,
+            updatedByUserId: req.auth!.user.id,
+          },
+        });
+        await writeAuditLog(tx, {
+          restaurantId,
+          branchId,
+          actorUserId: req.auth!.user.id,
+          action: 'SALES_TARGET_SET',
+          entityType: 'branch_sales_target',
+          entityId: next.id,
+          beforeJson: before
+            ? { month, targetAmount: before.targetAmount.toFixed(2) }
+            : undefined,
+          afterJson: { month, targetAmount: next.targetAmount.toFixed(2) },
+          ...extractRequestMeta(req),
+        });
+        return next;
+      });
+
+      sendSuccess(res, 200, { month, targetAmount: saved.targetAmount.toFixed(2) });
     })
   );
 

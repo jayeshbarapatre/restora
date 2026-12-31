@@ -239,8 +239,8 @@ export const InventoryPage: React.FC = () => {
                 header: 'Item',
                 render: (i) => (
                   <div>
-                    <div className="font-medium text-ink">{i.name}</div>
-                    <div className="font-mono text-xs text-ink-muted">{i.sku}</div>
+                    <div className="font-medium text-base-content">{i.name}</div>
+                    <div className="text-xs text-base-content/70">{i.sku}</div>
                   </div>
                 ),
               },
@@ -248,7 +248,7 @@ export const InventoryPage: React.FC = () => {
                 key: 'stock',
                 header: 'Current / Min',
                 render: (i) => (
-                  <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+                  <div className="flex items-center gap-2 text-xs tabular-nums">
                     <span>
                       {i.currentStock} {i.unit}
                     </span>
@@ -264,7 +264,7 @@ export const InventoryPage: React.FC = () => {
                 key: 'cost',
                 header: 'Avg Unit Cost',
                 render: (i) => (
-                  <span className="font-mono text-xs tabular-nums">
+                  <span className="text-xs tabular-nums">
                     ₹{i.averageUnitCost}/{i.unit}
                   </span>
                 ),
@@ -273,7 +273,7 @@ export const InventoryPage: React.FC = () => {
                 key: 'val',
                 header: 'Stock Value',
                 render: (i) => (
-                  <span className="font-mono text-xs font-semibold tabular-nums">
+                  <span className="text-xs font-semibold tabular-nums">
                     ₹{i.stockValuation}
                   </span>
                 ),
@@ -282,12 +282,12 @@ export const InventoryPage: React.FC = () => {
             renderMobileCard={(i) => (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-ink">{i.name}</span>
+                  <span className="font-semibold text-base-content">{i.name}</span>
                   <Badge tone={i.lowStockAlert ? 'danger' : 'success'}>
                     {i.currentStock} {i.unit}
                   </Badge>
                 </div>
-                <div className="flex justify-between font-mono text-xs text-ink-muted">
+                <div className="flex justify-between text-xs text-base-content/70">
                   <span>Avg ₹{i.averageUnitCost}</span>
                   <span>Val ₹{i.stockValuation}</span>
                 </div>
@@ -304,7 +304,7 @@ export const InventoryPage: React.FC = () => {
               key: 'item',
               header: 'Item',
               render: (l) => (
-                <span className="font-medium text-ink">
+                <span className="font-medium text-base-content">
                   {l.inventoryItem.name} ({l.inventoryItem.sku})
                 </span>
               ),
@@ -318,7 +318,7 @@ export const InventoryPage: React.FC = () => {
               key: 'delta',
               header: 'Quantity Delta',
               render: (l) => (
-                <span className="font-mono text-xs tabular-nums">
+                <span className="text-xs tabular-nums">
                   {l.quantityDelta} {l.inventoryItem.unit}
                 </span>
               ),
@@ -327,7 +327,7 @@ export const InventoryPage: React.FC = () => {
               key: 'cost',
               header: 'Cost Snapshot',
               render: (l) => (
-                <span className="font-mono text-xs tabular-nums">
+                <span className="text-xs tabular-nums">
                   ₹{l.totalCostSnapshot}
                 </span>
               ),
@@ -336,10 +336,10 @@ export const InventoryPage: React.FC = () => {
           renderMobileCard={(l) => (
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-ink">{l.inventoryItem.name}</span>
+                <span className="font-semibold text-base-content">{l.inventoryItem.name}</span>
                 <Badge tone="accent">{l.movementType}</Badge>
               </div>
-              <div className="font-mono text-xs text-ink-muted">
+              <div className="text-xs text-base-content/70">
                 {l.quantityDelta} {l.inventoryItem.unit} · ₹{l.totalCostSnapshot}
               </div>
             </div>

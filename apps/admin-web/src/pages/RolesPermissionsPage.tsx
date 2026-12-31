@@ -54,15 +54,15 @@ export const RolesPermissionsPage: React.FC = () => {
             })
             .map((role) => (
               <Card key={role.id} className="space-y-3">
-                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border pb-2.5">
+                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-base-300 pb-2.5">
                   <div>
                     <div className="flex items-center gap-2">
-                      <h2 className="text-sm font-semibold text-ink">{role.name}</h2>
+                      <h2 className="text-sm font-semibold text-base-content">{role.name}</h2>
                       <Badge tone="accent">{role.scopeLevel}</Badge>
                     </div>
-                    <p className="mt-0.5 text-xs text-ink-muted">{role.description}</p>
+                    <p className="mt-0.5 text-xs text-base-content/70">{role.description}</p>
                   </div>
-                  <span className="font-mono text-xs text-ink-muted">
+                  <span className="font-mono text-xs text-base-content/70">
                     {role.permissions.length} perms
                   </span>
                 </div>
@@ -72,10 +72,10 @@ export const RolesPermissionsPage: React.FC = () => {
                     <span
                       key={perm.id}
                       title={perm.description ?? perm.code}
-                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[11px] ${
+                      className={`badge badge-sm h-auto max-w-full gap-1 py-0.5 font-mono ${
                         perm.isFinancial
-                          ? 'border-amber-200 bg-amber-50 text-warning'
-                          : 'border-border bg-surface-muted text-ink'
+                          ? 'badge-warning'
+                          : 'badge-soft'
                       }`}
                     >
                       {perm.code}

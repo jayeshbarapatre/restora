@@ -8,6 +8,7 @@ import {
   DELIVERY_ROUNDING_MODES,
   EMPLOYMENT_STATUSES,
   EXPENSE_CATEGORIES,
+  FOOD_TYPES,
   FINANCIAL_ACCESS_LEVELS,
   INVENTORY_MOVEMENT_TYPES,
   INVENTORY_UNITS,
@@ -42,6 +43,10 @@ export const codeSchema = z
 export const paginationQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+export const customerListQuerySchema = paginationQuerySchema.extend({
+  search: z.string().trim().max(120).optional(),
 });
 
 export const strongPasswordSchema = z
@@ -213,6 +218,15 @@ export const createManualSaleSchema = z.object({
   notes: z.string().trim().max(500).optional(),
 });
 
+export const setSalesTargetSchema = z.object({
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Must be YYYY-MM'),
+  targetAmount: z
+    .number()
+    .min(1, 'Target must be at least ₹1')
+    .max(999_999_999, 'Target is too large')
+    .refine((n) => Number(n.toFixed(2)) === n, 'Use at most 2 decimal places'),
+});
+
 export const createExpenseSchema = z.object({
   category: z.enum(EXPENSE_CATEGORIES),
   expenseDate: isoDateSchema,
@@ -262,13 +276,22 @@ export const markAttendanceSchema = z.object({
   staffProfileId: uuidSchema,
   attendanceDate: isoDateSchema,
   status: z.enum(ATTENDANCE_STATUSES),
-  overtimeMinutes: z.number().int().min(0).max(720).default(0),
+  // Left out: keep what is already saved for that day
+  overtimeMinutes: z.number().int().min(0).max(720).optional(),
   notes: z.string().trim().max(300).optional(),
+});
+
+export const payrollPreviewQuerySchema = z.object({
+  periodStart: isoDateSchema,
+  periodEnd: isoDateSchema,
+  overtimeMultiplier: z.coerce.number().min(1).max(3).default(1),
 });
 
 export const createPayrollRunSchema = z.object({
   periodStart: isoDateSchema,
   periodEnd: isoDateSchema,
+  /** Id of the DRAFT run for exactly this period that the caller wants to replace. */
+  replaceDraftRunId: uuidSchema.optional(),
   entries: z
     .array(
       z.object({
@@ -348,6 +371,38 @@ export const createMenuItemSchema = z.object({
   categoryName: z.string().trim().min(2).max(80),
   sellingPrice: z.number().min(0),
 });
+
+const menuPriceSchema = z
+  .number()
+  .positive('Price must be greater than 0')
+  .max(100_000, 'Price is too large')
+  .refine((n) => Number(n.toFixed(2)) === n, 'Use at most 2 decimal places');
+
+const branchMenuItemDetails = {
+  name: z.string().trim().min(2).max(120),
+  categoryName: z.string().trim().min(2).max(80),
+  description: z.string().trim().max(400).nullable().optional(),
+  imageUrl: z
+    .string()
+    .trim()
+    .url()
+    .max(500)
+    .startsWith('https://', 'Photo link must start with https://')
+    .nullable()
+    .optional(),
+  foodType: z.enum(FOOD_TYPES),
+};
+
+export const createBranchMenuItemSchema = z.object({
+  ...branchMenuItemDetails,
+  foodType: branchMenuItemDetails.foodType.default('EGG'),
+  price: menuPriceSchema,
+});
+
+export const updateBranchMenuItemSchema = z
+  .object({ ...branchMenuItemDetails, price: menuPriceSchema, isAvailable: z.boolean() })
+  .partial()
+  .refine((body) => Object.keys(body).length > 0, 'Nothing to change');
 
 export const upsertRecipeSchema = z.object({
   menuItemId: uuidSchema,

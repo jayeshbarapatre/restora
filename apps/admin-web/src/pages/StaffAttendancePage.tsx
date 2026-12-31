@@ -57,6 +57,76 @@ interface AttendanceRow {
   };
 }
 
+const MAX_OVERTIME_MINUTES = 720;
+
+function formatMinutes(total: number): string {
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  return [hours ? `${hours}h` : '', minutes || !hours ? `${minutes}m` : ''].filter(Boolean).join(' ');
+}
+
+/** Overtime box of one employee. The parent remounts it when the saved value or date changes. */
+const OvertimeField: React.FC<{
+  employeeName: string;
+  record: AttendanceRow | undefined;
+  saving: boolean;
+  onSave: (minutes: number) => void;
+}> = ({ employeeName, record, saving, onSave }) => {
+  const saved = record?.overtimeMinutes ?? 0;
+  const [value, setValue] = useState(String(saved));
+  const minutes = Number(value);
+  const valid =
+    value.trim() !== '' &&
+    Number.isInteger(minutes) &&
+    minutes >= 0 &&
+    minutes <= MAX_OVERTIME_MINUTES;
+  const notWorking = record?.status === 'ABSENT' || record?.status === 'LEAVE';
+  const message = !record
+    ? 'Mark attendance first'
+    : !valid
+      ? `Enter 0 to ${MAX_OVERTIME_MINUTES} whole minutes`
+      : notWorking && saved > 0
+        ? `Marked ${record.status} but has overtime. Set to 0 if wrong.`
+        : formatMinutes(minutes);
+
+  return (
+    <form
+      className="flex flex-wrap items-center gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (valid && minutes !== saved) onSave(minutes);
+      }}
+    >
+      <label className="flex items-center gap-2 text-xs text-base-content">
+        Overtime (min)
+        <input
+          type="number"
+          min={0}
+          max={MAX_OVERTIME_MINUTES}
+          step={1}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          disabled={!record || saving || (notWorking && saved === 0)}
+          aria-label={`Overtime minutes for ${employeeName}`}
+          aria-invalid={!valid}
+          className={`input input-sm w-20 tabular-nums ${valid ? '' : 'input-error'}`}
+        />
+      </label>
+      {record && value !== String(saved) ? (
+        <Button size="sm" type="submit" loading={saving} disabled={!valid}>
+          Save
+        </Button>
+      ) : null}
+      <span
+        className={`text-xs ${valid ? 'text-base-content/70' : 'text-error'}`}
+        aria-live="polite"
+      >
+        {message}
+      </span>
+    </form>
+  );
+};
+
 export const StaffAttendancePage: React.FC = () => {
   const { selectedRestaurantId, selectedBranchId } = useAuth();
   const queryClient = useQueryClient();
@@ -175,7 +245,10 @@ export const StaffAttendancePage: React.FC = () => {
             staffProfileId: vars.staffProfileId,
             attendanceDate: attDate,
             status: vars.status,
-            overtimeMinutes: vars.overtimeMinutes ?? 0,
+            // Sent only when overtime itself is being changed
+            ...(vars.overtimeMinutes !== undefined
+              ? { overtimeMinutes: vars.overtimeMinutes }
+              : {}),
           },
         }
       ),
@@ -252,8 +325,8 @@ export const StaffAttendancePage: React.FC = () => {
                 header: 'Employee',
                 render: (s) => (
                   <div>
-                    <div className="font-medium text-ink">{s.fullName}</div>
-                    <div className="font-mono text-xs text-ink-muted">
+                    <div className="font-medium text-base-content">{s.fullName}</div>
+                    <div className="text-xs text-base-content/70">
                       {s.employeeCode} · {s.designation}
                     </div>
                   </div>
@@ -263,7 +336,7 @@ export const StaffAttendancePage: React.FC = () => {
                 key: 'salary',
                 header: 'Compensation',
                 render: (s) => (
-                  <div className="font-mono text-xs tabular-nums">
+                  <div className="text-xs tabular-nums">
                     ₹{s.baseSalaryRate} ({s.salaryType})
                   </div>
                 ),
@@ -282,11 +355,11 @@ export const StaffAttendancePage: React.FC = () => {
                 header: 'Transfers',
                 render: (s) =>
                   s.transfers.length > 0 ? (
-                    <span className="text-xs text-ink-muted">
+                    <span className="text-xs text-base-content/70">
                       {s.transfers[0]!.fromBranch.name} → {s.transfers[0]!.toBranch.name}
                     </span>
                   ) : (
-                    <span className="text-xs text-ink-muted">—</span>
+                    <span className="text-xs text-base-content/70">—</span>
                   ),
               },
               {
@@ -311,8 +384,8 @@ export const StaffAttendancePage: React.FC = () => {
               <div className="space-y-2">
                 <div className="flex items-start justify-between">
                   <div>
-                    <div className="font-semibold text-ink">{s.fullName}</div>
-                    <div className="font-mono text-xs text-ink-muted">
+                    <div className="font-semibold text-base-content">{s.fullName}</div>
+                    <div className="text-xs text-base-content/70">
                       {s.employeeCode} · {s.designation}
                     </div>
                   </div>
@@ -321,7 +394,7 @@ export const StaffAttendancePage: React.FC = () => {
                   </Badge>
                 </div>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-mono">
+                  <span>
                     ₹{s.baseSalaryRate} ({s.salaryType})
                   </span>
                   <Button
@@ -347,25 +420,51 @@ export const StaffAttendancePage: React.FC = () => {
             />
           </div>
 
+          {markAttendanceMutation.isError ? (
+            <AlertBanner tone="error">
+              {markAttendanceMutation.error instanceof Error
+                ? markAttendanceMutation.error.message
+                : 'Attendance was not saved. Please try again.'}
+            </AlertBanner>
+          ) : null}
+
           {(staff ?? []).length === 0 ? (
             <EmptyState
               title="No staff to mark"
               description="Add staff profiles first before marking daily attendance."
             />
           ) : (
-            <div className="divide-y divide-border">
+            <div className="divide-y divide-base-300">
               {(staff ?? []).map((emp) => {
                 const existing = attendance?.find((a) => a.staffProfileId === emp.id);
+                const saving =
+                  markAttendanceMutation.isPending &&
+                  markAttendanceMutation.variables?.staffProfileId === emp.id;
                 return (
                   <div
                     key={emp.id}
                     className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div>
-                      <div className="font-medium text-ink">{emp.fullName}</div>
-                      <div className="font-mono text-xs text-ink-muted">
+                      <div className="font-medium text-base-content">{emp.fullName}</div>
+                      <div className="text-xs text-base-content/70">
                         {emp.employeeCode} · {emp.designation}
-                        {existing ? ` · OT: ${existing.overtimeMinutes}m` : ''}
+                      </div>
+                      <div className="mt-1.5">
+                        <OvertimeField
+                          key={`${attDate}-${existing?.id ?? 'none'}-${existing?.overtimeMinutes ?? 0}`}
+                          employeeName={emp.fullName}
+                          record={existing}
+                          saving={saving}
+                          onSave={(overtimeMinutes) =>
+                            existing &&
+                            markAttendanceMutation.mutate({
+                              staffProfileId: emp.id,
+                              status: existing.status,
+                              overtimeMinutes,
+                            })
+                          }
+                        />
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -374,6 +473,8 @@ export const StaffAttendancePage: React.FC = () => {
                           key={st}
                           size="sm"
                           variant={existing?.status === st ? 'primary' : 'secondary'}
+                          disabled={saving}
+                          aria-pressed={existing?.status === st}
                           onClick={() =>
                             markAttendanceMutation.mutate({
                               staffProfileId: emp.id,

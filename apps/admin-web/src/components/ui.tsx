@@ -1,5 +1,5 @@
 import React, { useEffect, useId } from 'react';
-import { AlertCircle, CheckCircle2, Info, Loader2, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type ButtonSize = 'sm' | 'md';
@@ -12,19 +12,15 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary:
-    'bg-accent text-white hover:bg-accent-hover border border-transparent shadow-sm',
-  secondary:
-    'bg-surface text-ink border border-border hover:bg-surface-muted',
-  ghost:
-    'bg-transparent text-ink-muted hover:text-ink hover:bg-surface-muted border border-transparent',
-  danger:
-    'bg-danger text-white hover:opacity-90 border border-transparent',
+  primary: 'btn-primary',
+  secondary: 'btn-soft',
+  ghost: 'btn-ghost',
+  danger: 'btn-error',
 };
 
 const BUTTON_SIZES: Record<ButtonSize, string> = {
-  sm: 'min-h-[38px] px-3 py-1.5 text-xs font-medium',
-  md: 'min-h-[44px] px-4 py-2 text-sm font-medium',
+  sm: 'btn-sm min-h-[38px]',
+  md: 'min-h-[44px]',
 };
 
 export const Button: React.FC<ButtonProps> = ({
@@ -41,10 +37,10 @@ export const Button: React.FC<ButtonProps> = ({
   <button
     type={type}
     disabled={disabled || loading}
-    className={`inline-flex items-center justify-center gap-2 rounded-control transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${className}`}
+    className={`btn ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${className}`}
     {...props}
   >
-    {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : icon}
+    {loading ? <span className="loading loading-spinner loading-sm" aria-hidden="true" /> : icon}
     <span>{children}</span>
   </button>
 );
@@ -52,11 +48,11 @@ export const Button: React.FC<ButtonProps> = ({
 export type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'accent';
 
 const BADGE_TONES: Record<BadgeTone, string> = {
-  neutral: 'bg-surface-muted text-ink-muted border-border',
-  success: 'bg-emerald-50 text-success border-emerald-200',
-  warning: 'bg-amber-50 text-warning border-amber-200',
-  danger: 'bg-red-50 text-danger border-red-200',
-  accent: 'bg-accent-soft text-accent border-orange-200',
+  neutral: 'badge-soft',
+  success: 'badge-success',
+  warning: 'badge-warning',
+  danger: 'badge-error',
+  accent: 'badge-primary',
 };
 
 export const Badge: React.FC<{
@@ -65,7 +61,7 @@ export const Badge: React.FC<{
   className?: string;
 }> = ({ tone = 'neutral', children, className = '' }) => (
   <span
-    className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium leading-4 ${BADGE_TONES[tone]} ${className}`}
+    className={`badge badge-sm h-auto min-h-5 py-0.5 font-medium ${BADGE_TONES[tone]} ${className}`}
   >
     {children}
   </span>
@@ -97,7 +93,7 @@ export const Card: React.FC<{
   className?: string;
 }> = ({ children, className = '' }) => (
   <section
-    className={`rounded-card border border-border bg-surface p-4 sm:p-5 ${className}`}
+    className={`card card-border block border-base-300 bg-base-100 p-4 sm:p-5 ${className}`}
   >
     {children}
   </section>
@@ -109,23 +105,13 @@ export const StatCard: React.FC<{
   sublabel?: string;
   icon?: React.ReactNode;
 }> = ({ label, value, sublabel, icon }) => (
-  <div className="rounded-card border border-border bg-surface p-4">
-    <div className="flex items-start justify-between gap-2">
-      <span className="text-xs font-medium uppercase tracking-wider text-ink-muted">
-        {label}
-      </span>
-      {icon ? (
-        <span className="rounded-control bg-surface-muted p-1.5 text-ink-muted">
-          {icon}
-        </span>
-      ) : null}
+  <div className="stats w-full border border-base-300 bg-base-100">
+    <div className="stat px-4">
+      {icon ? <div className="stat-figure text-primary">{icon}</div> : null}
+      <div className="stat-title whitespace-normal">{label}</div>
+      <div className="stat-value text-2xl font-semibold tabular-nums">{value}</div>
+      {sublabel ? <div className="stat-desc whitespace-normal">{sublabel}</div> : null}
     </div>
-    <div className="mt-2 text-2xl font-semibold tracking-tight text-ink tabular-nums">
-      {value}
-    </div>
-    {sublabel ? (
-      <p className="mt-1 text-xs text-ink-muted">{sublabel}</p>
-    ) : null}
   </div>
 );
 
@@ -136,11 +122,11 @@ export const PageHeader: React.FC<{
 }> = ({ title, subtitle, actions }) => (
   <header className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
     <div className="min-w-0">
-      <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+      <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
         {title}
       </h1>
       {subtitle ? (
-        <p className="mt-0.5 text-sm text-ink-muted">{subtitle}</p>
+        <p className="mt-0.5 text-sm text-base-content/70">{subtitle}</p>
       ) : null}
     </div>
     {actions ? (
@@ -155,26 +141,27 @@ export const AlertBanner: React.FC<{
   children: React.ReactNode;
 }> = ({ tone = 'info', title, children }) => {
   const styles = {
-    info: 'border-border bg-surface-muted text-ink',
-    error: 'border-red-200 bg-red-50 text-danger',
-    success: 'border-emerald-200 bg-emerald-50 text-success',
-    warning: 'border-amber-200 bg-amber-50 text-warning',
+    info: 'alert-info',
+    error: 'alert-error',
+    success: 'alert-success',
+    warning: 'alert-warning',
   }[tone];
 
-  const Icon =
-    tone === 'error'
-      ? AlertCircle
-      : tone === 'success'
-      ? CheckCircle2
-      : Info;
+  const Icon = {
+    info: Info,
+    error: AlertCircle,
+    success: CheckCircle2,
+    warning: AlertTriangle,
+  }[tone];
 
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={`flex items-start gap-2.5 rounded-card border p-3.5 text-sm ${styles}`}
+      className={`alert alert-soft items-start ${styles}`}
     >
-      <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-      <div className="min-w-0">
+      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      {/* Body text stays base-content: tinted text is hard to read in light themes. */}
+      <div className="min-w-0 text-base-content">
         {title ? <div className="font-semibold">{title}</div> : null}
         <div className="text-xs sm:text-sm">{children}</div>
       </div>
@@ -204,18 +191,19 @@ const FieldWrapper: React.FC<FieldWrapperProps> = ({
   const describedBy = error ? errorId : hint ? hintId : undefined;
 
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={inputId} className="text-xs font-medium text-ink">
+    <div className="fieldset p-0">
+      <label htmlFor={inputId} className="fieldset-legend py-0.5">
         {label}
       </label>
       {children(inputId, describedBy)}
       {hint && !error ? (
-        <span id={hintId} className="text-xs text-ink-muted">
+        <span id={hintId} className="text-xs text-base-content/70">
           {hint}
         </span>
       ) : null}
       {error ? (
-        <span id={errorId} className="text-xs font-medium text-danger">
+        <span id={errorId} className="flex items-center gap-1.5 text-xs font-medium">
+          <span className="status status-error" aria-hidden="true" />
           {error}
         </span>
       ) : null}
@@ -243,9 +231,7 @@ export const TextField: React.FC<TextFieldProps> = ({
         id={inputId}
         aria-invalid={Boolean(error)}
         aria-describedby={describedBy}
-        className={`min-h-[42px] w-full rounded-control border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted/70 ${
-          error ? 'border-danger' : 'border-border'
-        } ${className}`}
+        className={`input min-h-[42px] w-full ${error ? 'input-error' : ''} ${className}`}
         {...props}
       />
     )}
@@ -273,9 +259,7 @@ export const SelectField: React.FC<SelectFieldProps> = ({
         id={inputId}
         aria-invalid={Boolean(error)}
         aria-describedby={describedBy}
-        className={`min-h-[42px] w-full rounded-control border bg-surface px-3 py-2 text-sm text-ink ${
-          error ? 'border-danger' : 'border-border'
-        } ${className}`}
+        className={`select min-h-[42px] w-full ${error ? 'select-error' : ''} ${className}`}
         {...props}
       >
         {children}
@@ -289,8 +273,9 @@ export const Dialog: React.FC<{
   onClose: () => void;
   title: string;
   description?: string;
+  wide?: boolean;
   children: React.ReactNode;
-}> = ({ open, onClose, title, description, children }) => {
+}> = ({ open, onClose, title, description, wide, children }) => {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -307,24 +292,24 @@ export const Dialog: React.FC<{
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-4"
+      className="modal modal-open modal-bottom sm:modal-middle"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[90vh] w-full overflow-y-auto rounded-t-card border border-border bg-surface p-5 shadow-xl sm:max-w-lg sm:rounded-card">
-        <div className="mb-4 flex items-start justify-between gap-3 border-b border-border pb-3">
+      <div className={`modal-box max-h-[90vh] p-5 ${wide ? 'sm:max-w-4xl' : ''}`}>
+        <div className="mb-4 flex items-start justify-between gap-3 border-b border-base-300 pb-3">
           <div>
-            <h2 className="text-base font-semibold text-ink">{title}</h2>
+            <h2 className="text-base font-semibold">{title}</h2>
             {description ? (
-              <p className="mt-0.5 text-xs text-ink-muted">{description}</p>
+              <p className="mt-0.5 text-xs text-base-content/70">{description}</p>
             ) : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-control text-ink-muted hover:bg-surface-muted hover:text-ink"
+            className="btn btn-circle btn-ghost btn-sm"
           >
             <X className="h-4 w-4" />
           </button>
@@ -340,7 +325,7 @@ export const SkeletonBlock: React.FC<{ rows?: number }> = ({ rows = 4 }) => (
     {Array.from({ length: rows }).map((_, idx) => (
       <div
         key={idx}
-        className="h-12 w-full animate-pulse rounded-control bg-surface-muted"
+        className="skeleton h-12 w-full"
       />
     ))}
   </div>
@@ -351,9 +336,9 @@ export const EmptyState: React.FC<{
   description: string;
   action?: React.ReactNode;
 }> = ({ title, description, action }) => (
-  <div className="flex flex-col items-center justify-center rounded-card border border-dashed border-border bg-surface px-6 py-10 text-center">
-    <h3 className="text-sm font-semibold text-ink">{title}</h3>
-    <p className="mt-1 max-w-md text-xs text-ink-muted">{description}</p>
+  <div className="flex flex-col items-center justify-center rounded-box border border-dashed border-base-300 bg-base-100 px-6 py-10 text-center">
+    <h3 className="text-sm font-semibold">{title}</h3>
+    <p className="mt-1 max-w-md text-xs text-base-content/70">{description}</p>
     {action ? <div className="mt-4">{action}</div> : null}
   </div>
 );
@@ -379,25 +364,25 @@ export function ResponsiveDataView<T>({
   return (
     <>
       {/* Desktop / Tablet dense table */}
-      <div className="hidden overflow-x-auto rounded-card border border-border bg-surface md:block">
-        <table className="w-full border-collapse text-left text-sm">
+      <div className="hidden overflow-x-auto rounded-box border border-base-300 bg-base-100 md:block">
+        <table className="table">
           <thead>
-            <tr className="border-b border-border bg-surface-muted/60">
+            <tr className="bg-base-200">
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className={`px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-ink-muted ${col.className ?? ''}`}
+                  className={col.className}
                 >
                   {col.header}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody>
             {items.map((item) => (
-              <tr key={getKey(item)} className="hover:bg-surface-muted/40">
+              <tr key={getKey(item)} className="hover:bg-base-200">
                 {columns.map((col) => (
-                  <td key={col.key} className={`px-4 py-3 align-middle ${col.className ?? ''}`}>
+                  <td key={col.key} className={col.className}>
                     {col.render(item)}
                   </td>
                 ))}
@@ -412,7 +397,7 @@ export function ResponsiveDataView<T>({
         {items.map((item) => (
           <div
             key={getKey(item)}
-            className="rounded-card border border-border bg-surface p-3.5"
+            className="card card-border border-base-300 bg-base-100 p-3.5"
           >
             {renderMobileCard(item)}
           </div>
@@ -433,12 +418,12 @@ export const SimpleBarChart: React.FC<{
     <Card>
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-ink">{title}</h2>
-          {subtitle ? <p className="text-xs text-ink-muted">{subtitle}</p> : null}
+          <h2 className="text-sm font-semibold">{title}</h2>
+          {subtitle ? <p className="text-xs text-base-content/70">{subtitle}</p> : null}
         </div>
       </div>
       {items.length === 0 ? (
-        <p className="py-6 text-center text-xs text-ink-muted">
+        <p className="py-6 text-center text-xs text-base-content/70">
           No chart data recorded yet.
         </p>
       ) : (
@@ -448,18 +433,18 @@ export const SimpleBarChart: React.FC<{
             return (
               <div key={item.label} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="truncate font-medium text-ink">{item.label}</span>
-                  <span className="font-mono text-ink-muted tabular-nums">
+                  <span className="truncate font-medium">{item.label}</span>
+                  <span className="text-base-content/70 tabular-nums">
                     {item.value}
                     {item.secondary !== undefined ? ` (${item.secondary} active)` : ''}
                   </span>
                 </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-muted">
-                  <div
-                    className="h-full rounded-full bg-accent transition-all duration-300"
-                    style={{ width: `${Math.max(4, pct)}%` }}
-                  />
-                </div>
+                <progress
+                  className="progress progress-primary w-full"
+                  value={Math.max(4, pct)}
+                  max={100}
+                  aria-label={item.label}
+                />
               </div>
             );
           })}

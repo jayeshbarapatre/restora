@@ -158,7 +158,7 @@ export const ExpensesPage: React.FC = () => {
               key: 'date',
               header: 'Date',
               render: (e) => (
-                <span className="font-mono text-xs tabular-nums">
+                <span className="text-xs tabular-nums">
                   {e.expenseDate.slice(0, 10)}
                 </span>
               ),
@@ -178,8 +178,8 @@ export const ExpensesPage: React.FC = () => {
               header: 'Vendor / Notes',
               render: (e) => (
                 <div className="text-xs">
-                  <div className="font-medium text-ink">{e.vendorName ?? '—'}</div>
-                  <div className="text-ink-muted">{e.notes ?? ''}</div>
+                  <div className="font-medium text-base-content">{e.vendorName ?? '—'}</div>
+                  <div className="text-base-content/70">{e.notes ?? ''}</div>
                 </div>
               ),
             },
@@ -192,19 +192,19 @@ export const ExpensesPage: React.FC = () => {
                     href={e.receiptImageData}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs font-medium text-accent hover:underline"
+                    className="link link-primary text-xs font-medium"
                   >
                     View Image
                   </a>
                 ) : (
-                  <span className="text-xs text-ink-muted">—</span>
+                  <span className="text-xs text-base-content/70">—</span>
                 ),
             },
             {
               key: 'amount',
               header: 'Amount',
               render: (e) => (
-                <span className="font-mono text-sm font-semibold tabular-nums">
+                <span className="text-sm font-semibold tabular-nums">
                   ₹{e.amount}
                 </span>
               ),
@@ -213,10 +213,10 @@ export const ExpensesPage: React.FC = () => {
           renderMobileCard={(e) => (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-xs text-ink-muted">
+                <span className="text-xs text-base-content/70">
                   {e.expenseDate.slice(0, 10)}
                 </span>
-                <span className="font-mono text-sm font-semibold text-ink tabular-nums">
+                <span className="text-sm font-semibold text-base-content tabular-nums">
                   ₹{e.amount}
                 </span>
               </div>
@@ -224,7 +224,7 @@ export const ExpensesPage: React.FC = () => {
                 <Badge tone="accent">{e.category}</Badge>
                 <Badge tone="neutral">{e.paymentMethod}</Badge>
               </div>
-              {e.notes ? <p className="text-xs text-ink-muted">{e.notes}</p> : null}
+              {e.notes ? <p className="text-xs text-base-content/70">{e.notes}</p> : null}
             </div>
           )}
         />
@@ -301,14 +301,14 @@ export const ExpensesPage: React.FC = () => {
           />
 
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-ink">
+            <label className="text-xs font-medium text-base-content">
               Receipt Image (PNG/JPEG/WebP, max 1 MB)
             </label>
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp"
               onChange={handleFileChange}
-              className="text-xs text-ink-muted"
+              className="file-input w-full"
             />
           </div>
 

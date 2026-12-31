@@ -158,8 +158,8 @@ export const RestaurantsPage: React.FC = () => {
               header: 'Restaurant',
               render: (r) => (
                 <div>
-                  <div className="font-medium text-ink">{r.name}</div>
-                  <div className="font-mono text-xs text-ink-muted">
+                  <div className="font-medium text-base-content">{r.name}</div>
+                  <div className="text-xs text-base-content/70">
                     /r/{r.slug} · {r.code}
                   </div>
                 </div>
@@ -169,7 +169,7 @@ export const RestaurantsPage: React.FC = () => {
               key: 'branches',
               header: 'Branches',
               render: (r) => (
-                <span className="font-mono text-xs tabular-nums">
+                <span className="text-xs tabular-nums">
                   {r._count.branches}
                 </span>
               ),
@@ -178,7 +178,7 @@ export const RestaurantsPage: React.FC = () => {
               key: 'locale',
               header: 'Currency / TZ',
               render: (r) => (
-                <span className="text-xs text-ink-muted">
+                <span className="text-xs text-base-content/70">
                   {r.currency} · {r.timezone}
                 </span>
               ),
@@ -229,14 +229,14 @@ export const RestaurantsPage: React.FC = () => {
             <div className="space-y-2.5">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="font-semibold text-ink">{r.name}</div>
-                  <div className="font-mono text-xs text-ink-muted">
+                  <div className="font-semibold text-base-content">{r.name}</div>
+                  <div className="text-xs text-base-content/70">
                     /r/{r.slug} · {r.code}
                   </div>
                 </div>
                 <Badge tone={statusTone(r.status)}>{r.status}</Badge>
               </div>
-              <div className="flex items-center justify-between text-xs text-ink-muted">
+              <div className="flex items-center justify-between text-xs text-base-content/70">
                 <span>{r._count.branches} branch(es)</span>
                 <span>
                   {r.currency} · {r.timezone}

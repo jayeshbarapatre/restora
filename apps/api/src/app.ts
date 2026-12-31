@@ -21,6 +21,8 @@ import {
   type PasswordResetNotifier,
 } from './modules/auth/auth.service.js';
 import { TokenService } from './modules/auth/token.service.js';
+import { createCustomersRouter } from './modules/customers/customers.routes.js';
+import { createBranchMenuRouter } from './modules/menu/branch-menu.routes.js';
 import { createBranchRouter } from './modules/branches/branch.routes.js';
 import {
   HttpOsrmRoutingProvider,
@@ -144,6 +146,8 @@ export function createApp(options: CreateAppOptions): Express {
   app.use('/api/v1/restaurants', createHrPayrollRouter(prisma, authMiddleware));
   app.use('/api/v1/restaurants', createInventoryRecipesRouter(prisma, authMiddleware));
   app.use('/api/v1/restaurants', createOrdersRouter(prisma, authMiddleware));
+  app.use('/api/v1/restaurants', createCustomersRouter(prisma, authMiddleware));
+  app.use('/api/v1/restaurants', createBranchMenuRouter(prisma, authMiddleware));
 
   app.use((_req, _res, next) => {
     next(new NotFoundError('API endpoint not found'));

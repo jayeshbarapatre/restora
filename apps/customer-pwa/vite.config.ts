@@ -1,10 +1,12 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   plugins: [
     react(),
+    tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon-192.svg', 'icon-512.svg'],
@@ -13,8 +15,8 @@ export default defineConfig({
         short_name: 'Restora',
         description:
           'Fast, direct restaurant ordering with transparent delivery pricing and UPI checkout.',
-        theme_color: '#c2410c',
-        background_color: '#fafaf9',
+        theme_color: '#1d232a',
+        background_color: '#1d232a',
         display: 'standalone',
         start_url: '/',
         scope: '/',
@@ -34,13 +36,16 @@ export default defineConfig({
         ],
       },
       workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
         navigateFallback: '/index.html',
         runtimeCaching: [
           {
-            // Never cache customer orders, delivery quotes, or payment claims
+            // Never cache customer orders, delivery quotes, payment claims, or the
+            // branch prices that checkout totals are based on
             urlPattern: ({ url }) =>
               url.pathname.startsWith('/api/v1/public/r/') &&
-              (url.pathname.includes('/orders') ||
+              (url.searchParams.has('branchId') ||
+                url.pathname.includes('/orders') ||
                 url.pathname.includes('/delivery-quote') ||
                 url.pathname.includes('/upi-claim')),
             handler: 'NetworkOnly',

@@ -15,6 +15,7 @@ import {
   statusTone,
   TextField,
 } from '../components/ui';
+import { NewPayrollDialog } from '../components/NewPayrollDialog';
 import { useAuth } from '../context/AuthContext';
 import { apiClient } from '../lib/api';
 
@@ -59,15 +60,6 @@ export const PayrollPage: React.FC = () => {
   const queryClient = useQueryClient();
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [periodStart, setPeriodStart] = useState(new Date().toISOString().slice(0, 8) + '01');
-  const [periodEnd, setPeriodEnd] = useState(new Date().toISOString().slice(0, 10));
-  const [staffId, setStaffId] = useState('');
-  const [baseSalary, setBaseSalary] = useState('');
-  const [overtimePay, setOvertimePay] = useState('0');
-  const [bonuses, setBonuses] = useState('0');
-  const [advancesDeducted, setAdvancesDeducted] = useState('0');
-  const [deductions, setDeductions] = useState('0');
-
   const [payTarget, setPayTarget] = useState<PayrollEntryRow | null>(null);
   const [payAmount, setPayAmount] = useState('');
   const [payDate, setPayDate] = useState(new Date().toISOString().slice(0, 10));
@@ -83,48 +75,6 @@ export const PayrollPage: React.FC = () => {
         'GET',
         `/restaurants/${selectedRestaurantId}/branches/${selectedBranchId}/payroll-runs`
       ),
-  });
-
-  const { data: staff } = useQuery({
-    queryKey: ['branches', selectedRestaurantId, selectedBranchId, 'staff'],
-    enabled: Boolean(selectedRestaurantId && selectedBranchId && createOpen),
-    queryFn: () =>
-      apiClient.request<Array<{ id: string; fullName: string; baseSalaryRate: string }>>(
-        'GET',
-        `/restaurants/${selectedRestaurantId}/branches/${selectedBranchId}/staff`
-      ),
-  });
-
-  const createMutation = useMutation({
-    mutationFn: () =>
-      apiClient.request(
-        'POST',
-        `/restaurants/${selectedRestaurantId}/branches/${selectedBranchId}/payroll-runs`,
-        {
-          body: {
-            periodStart,
-            periodEnd,
-            entries: [
-              {
-                staffProfileId: staffId,
-                baseSalary: Number(baseSalary),
-                overtimePay: Number(overtimePay || 0),
-                bonuses: Number(bonuses || 0),
-                advancesDeducted: Number(advancesDeducted || 0),
-                deductions: Number(deductions || 0),
-              },
-            ],
-          },
-        }
-      ),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['branches', selectedRestaurantId, selectedBranchId],
-      });
-      setCreateOpen(false);
-      setFormErr(null);
-    },
-    onError: (err) => setFormErr(err instanceof Error ? err.message : 'Failed to create payroll'),
   });
 
   const finalizeMutation = useMutation({
@@ -176,14 +126,11 @@ export const PayrollPage: React.FC = () => {
     <div className="space-y-4">
       <PageHeader
         title="Payroll"
-        subtitle="Fixed salary, overtime, bonuses, advances, deductions, and partial/full payments."
+        subtitle="Salary worked out from attendance and overtime, plus bonuses, advances and payments."
         actions={
           <Button
             icon={<Plus className="h-4 w-4" />}
-            onClick={() => {
-              setFormErr(null);
-              setCreateOpen(true);
-            }}
+            onClick={() => setCreateOpen(true)}
           >
             New Payroll Run
           </Button>
@@ -203,15 +150,15 @@ export const PayrollPage: React.FC = () => {
         <div className="space-y-4">
           {runs.map((run) => (
             <Card key={run.id} className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 pb-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-sm font-semibold text-ink">
+                    <span className="text-sm font-semibold text-base-content">
                       {run.periodStart.slice(0, 10)} → {run.periodEnd.slice(0, 10)}
                     </span>
                     <Badge tone={statusTone(run.status)}>{run.status}</Badge>
                   </div>
-                  <div className="text-xs text-ink-muted tabular-nums">
+                  <div className="text-xs text-base-content/70 tabular-nums">
                     Gross ₹{run.totalGross} · Net Payable ₹{run.totalNet}
                   </div>
                 </div>
@@ -226,21 +173,21 @@ export const PayrollPage: React.FC = () => {
                 ) : null}
               </div>
 
-              <div className="divide-y divide-border">
+              <div className="divide-y divide-base-300">
                 {run.entries.map((entry) => (
                   <div key={entry.id} className="space-y-2 py-3">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <div>
-                        <div className="font-medium text-ink">
+                        <div className="font-medium text-base-content">
                           {entry.staffProfile.fullName} ({entry.staffProfile.designation})
                         </div>
-                        <div className="font-mono text-xs text-ink-muted tabular-nums">
+                        <div className="text-xs text-base-content/70 tabular-nums">
                           Base ₹{entry.baseSalary} + OT ₹{entry.overtimePay} + Bonus ₹{entry.bonuses} − Adv ₹{entry.advancesDeducted} − Ded ₹{entry.deductions} = Net ₹{entry.netPay}
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge tone={statusTone(entry.status)}>{entry.status}</Badge>
-                        <span className="font-mono text-xs font-semibold tabular-nums">
+                        <span className="text-xs font-semibold tabular-nums">
                           Outstanding: ₹{entry.outstandingAmount}
                         </span>
                         {run.status !== 'DRAFT' && Number(entry.outstandingAmount) > 0 ? (
@@ -261,10 +208,10 @@ export const PayrollPage: React.FC = () => {
                     </div>
 
                     {entry.payments.length > 0 ? (
-                      <div className="rounded bg-surface-muted/60 px-3 py-2 text-xs">
-                        <span className="font-semibold text-ink">Payment History: </span>
+                      <div className="rounded bg-base-200/60 px-3 py-2 text-xs">
+                        <span className="font-semibold text-base-content">Payment History: </span>
                         {entry.payments.map((p) => (
-                          <span key={p.id} className="mr-3 font-mono text-ink-muted tabular-nums">
+                          <span key={p.id} className="mr-3 text-base-content/70 tabular-nums">
                             {p.paymentDate.slice(0, 10)}: ₹{p.amount} ({p.paymentMethod}
                             {p.isAdvance ? ' Advance' : ''})
                           </span>
@@ -279,101 +226,7 @@ export const PayrollPage: React.FC = () => {
         </div>
       )}
 
-      <Dialog
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        title="Create Payroll Run"
-      >
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            createMutation.mutate();
-          }}
-          className="space-y-3"
-        >
-          {formErr ? <AlertBanner tone="error">{formErr}</AlertBanner> : null}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <TextField
-              label="Period Start"
-              type="date"
-              value={periodStart}
-              onChange={(e) => setPeriodStart(e.target.value)}
-              required
-            />
-            <TextField
-              label="Period End"
-              type="date"
-              value={periodEnd}
-              onChange={(e) => setPeriodEnd(e.target.value)}
-              required
-            />
-          </div>
-          <SelectField
-            label="Employee"
-            value={staffId}
-            onChange={(e) => {
-              const id = e.target.value;
-              setStaffId(id);
-              const found = staff?.find((s) => s.id === id);
-              if (found) setBaseSalary(found.baseSalaryRate);
-            }}
-            required
-          >
-            <option value="">Select staff...</option>
-            {staff?.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.fullName} (Rate: ₹{s.baseSalaryRate})
-              </option>
-            ))}
-          </SelectField>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <TextField
-              label="Base Salary (₹)"
-              type="number"
-              step="0.01"
-              value={baseSalary}
-              onChange={(e) => setBaseSalary(e.target.value)}
-              required
-            />
-            <TextField
-              label="Overtime (₹)"
-              type="number"
-              step="0.01"
-              value={overtimePay}
-              onChange={(e) => setOvertimePay(e.target.value)}
-            />
-            <TextField
-              label="Bonuses (₹)"
-              type="number"
-              step="0.01"
-              value={bonuses}
-              onChange={(e) => setBonuses(e.target.value)}
-            />
-            <TextField
-              label="Advances Ded. (₹)"
-              type="number"
-              step="0.01"
-              value={advancesDeducted}
-              onChange={(e) => setAdvancesDeducted(e.target.value)}
-            />
-            <TextField
-              label="Deductions (₹)"
-              type="number"
-              step="0.01"
-              value={deductions}
-              onChange={(e) => setDeductions(e.target.value)}
-            />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" onClick={() => setCreateOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={createMutation.isPending}>
-              Create Draft Run
-            </Button>
-          </div>
-        </form>
-      </Dialog>
+      {createOpen ? <NewPayrollDialog onClose={() => setCreateOpen(false)} /> : null}
 
       <Dialog
         open={Boolean(payTarget)}
@@ -416,11 +269,12 @@ export const PayrollPage: React.FC = () => {
               ))}
             </SelectField>
           </div>
-          <label className="flex items-center gap-2 text-xs text-ink">
+          <label className="flex items-center gap-2 text-xs text-base-content">
             <input
               type="checkbox"
               checked={isAdvance}
               onChange={(e) => setIsAdvance(e.target.checked)}
+              className="checkbox checkbox-primary checkbox-sm"
             />
             Mark as salary advance
           </label>

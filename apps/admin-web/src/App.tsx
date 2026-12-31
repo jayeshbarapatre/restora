@@ -85,6 +85,12 @@ const FinancialReportsPage = lazy(() =>
 const OrdersPage = lazy(() =>
   import('./pages/OrdersPage').then((m) => ({ default: m.OrdersPage }))
 );
+const MenuPage = lazy(() =>
+  import('./pages/MenuPage').then((m) => ({ default: m.MenuPage }))
+);
+const CustomersPage = lazy(() =>
+  import('./pages/CustomersPage').then((m) => ({ default: m.CustomersPage }))
+);
 const KitchenPage = lazy(() =>
   import('./pages/KitchenPage').then((m) => ({ default: m.KitchenPage }))
 );
@@ -185,6 +191,8 @@ export const App: React.FC = () => (
               <Route path="recipes" element={<RecipesPage />} />
               <Route path="financial-reports" element={<FinancialReportsPage />} />
               <Route path="orders" element={<OrdersPage />} />
+              <Route path="menu" element={<MenuPage />} />
+              <Route path="customers" element={<CustomersPage />} />
               <Route path="kitchen" element={<KitchenPage />} />
               <Route path="delivery" element={<DeliveryDispatchPage />} />
             </Route>

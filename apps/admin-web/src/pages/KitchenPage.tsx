@@ -76,15 +76,15 @@ export const KitchenPage: React.FC = () => {
           {orders.map((order) => (
             <article
               key={order.id}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+              className="card justify-between card-border border-base-300 bg-base-100 p-4"
             >
               <div>
-                <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div className="flex items-center justify-between gap-2 border-b border-base-300 pb-3">
                   <div>
-                    <span className="font-mono text-base font-extrabold text-slate-900">
+                    <span className="text-base font-extrabold text-base-content">
                       #{order.orderNumber}
                     </span>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-base-content/70">
                       {order.orderType} · {order.customerName}
                     </p>
                   </div>
@@ -102,7 +102,7 @@ export const KitchenPage: React.FC = () => {
                 </div>
 
                 {order.isAdvanceOrder && order.scheduledFor && (
-                  <div className="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-900">
+                  <div className="badge badge-warning badge-sm mt-2 h-auto py-1 font-semibold">
                     Scheduled: {new Date(order.scheduledFor).toLocaleString()}
                   </div>
                 )}
@@ -111,10 +111,10 @@ export const KitchenPage: React.FC = () => {
                   {order.items.map((item) => (
                     <li
                       key={item.id}
-                      className="flex items-center justify-between text-sm font-medium text-slate-800"
+                      className="flex items-center justify-between text-sm font-medium text-base-content"
                     >
                       <span>
-                        <strong className="tabular-nums text-slate-950">
+                        <strong className="tabular-nums text-base-content">
                           {item.quantity}×
                         </strong>{' '}
                         {item.itemNameSnapshot}
@@ -124,13 +124,13 @@ export const KitchenPage: React.FC = () => {
                 </ul>
 
                 {order.specialInstructions && (
-                  <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
+                  <div className="alert alert-warning mt-3 px-3 py-2 text-xs font-semibold">
                     Instructions: {order.specialInstructions}
                   </div>
                 )}
               </div>
 
-              <div className="mt-4 flex gap-2 border-t border-slate-100 pt-3">
+              <div className="mt-4 flex gap-2 border-t border-base-300 pt-3">
                 {order.status === 'NEW' && can('order.status:accept_dispatch') && (
                   <Button
                     className="w-full"
@@ -165,7 +165,7 @@ export const KitchenPage: React.FC = () => {
                   </Button>
                 )}
                 {order.status === 'READY' && (
-                  <span className="w-full text-center text-xs font-bold text-emerald-700">
+                  <span className="badge badge-success w-full font-semibold">
                     Ready for Dispatch / Pickup
                   </span>
                 )}

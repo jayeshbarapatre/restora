@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import type { OrderStatus, Prisma, PrismaClient } from '@prisma/client';
+import type { OrderStatus, OrderType, Prisma, PrismaClient } from '@prisma/client';
 import type {
   AdvanceOrderReminderDto,
   BranchOrderDetail,
@@ -61,6 +61,17 @@ const VALID_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   DISPATCHED: ['COMPLETED'],
   COMPLETED: [],
 };
+
+/** Only deliveries are dispatched; pickup orders are completed when the customer collects them. */
+function allowedNextStatuses(order: {
+  status: OrderStatus;
+  orderType: OrderType;
+}): OrderStatus[] {
+  if (order.status === 'READY' && order.orderType !== 'DELIVERY') {
+    return ['COMPLETED'];
+  }
+  return VALID_TRANSITIONS[order.status] ?? [];
+}
 
 function formatMoney(v: unknown): string {
   return Number(v ?? 0).toFixed(2);
@@ -358,7 +369,7 @@ export function createOrdersRouter(
     })
   );
 
-  // 4. Advance order status (strict monotonic workflow: NEW -> ACCEPTED -> PREPARING -> READY -> DISPATCHED -> COMPLETED)
+  // 4. Advance order status (strict monotonic workflow: NEW -> ACCEPTED -> PREPARING -> READY -> DISPATCHED -> COMPLETED; pickup skips DISPATCHED)
   router.patch(
     '/:restaurantId/branches/:branchId/orders/:orderId/status',
     validateRequest({
@@ -411,7 +422,7 @@ export function createOrdersRouter(
             throw new NotFoundError('Order not found in this branch');
           }
 
-          const allowed = VALID_TRANSITIONS[existing.status] ?? [];
+          const allowed = allowedNextStatuses(existing);
           if (!allowed.includes(toStatus)) {
             throw new ConflictError(
               'INVALID_STATE_TRANSITION',
@@ -623,6 +634,12 @@ export function createOrdersRouter(
           });
           if (!order) {
             throw new NotFoundError('Order not found in this branch');
+          }
+          if (order.orderType !== 'DELIVERY') {
+            throw new ConflictError(
+              'INVALID_STATE_TRANSITION',
+              'Pickup orders are not dispatched. Mark the order as collected instead.'
+            );
           }
           if (order.status !== 'READY' && order.status !== 'DISPATCHED') {
             throw new ConflictError(

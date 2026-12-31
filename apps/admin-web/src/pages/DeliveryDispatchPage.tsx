@@ -79,6 +79,9 @@ export const DeliveryDispatchPage: React.FC = () => {
         { body: { toStatus: 'COMPLETED' } }
       ),
     onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ['branches', selectedRestaurantId, selectedBranchId],
+      });
       void queryClient.invalidateQueries({ queryKey: ['delivery-dispatch-orders'] });
       void queryClient.invalidateQueries({ queryKey: ['branch-orders'] });
     },
@@ -94,7 +97,8 @@ export const DeliveryDispatchPage: React.FC = () => {
   }
 
   const activeDeliveries = (ordersQuery.data ?? []).filter(
-    (o) => o.status === 'READY' || o.status === 'DISPATCHED'
+    (o) =>
+      (o.status === 'READY' && o.orderType === 'DELIVERY') || o.status === 'DISPATCHED'
   );
 
   return (
@@ -111,30 +115,30 @@ export const DeliveryDispatchPage: React.FC = () => {
       ) : activeDeliveries.length === 0 ? (
         <EmptyState
           title="No orders awaiting dispatch"
-          description="Orders marked Ready in the Kitchen will appear here for manual rider dispatch."
+          description="Delivery orders marked Ready in the Kitchen appear here. Complete pickup orders from Orders & UPI."
         />
       ) : (
         <div className="space-y-3">
           {activeDeliveries.map((order) => (
             <article
               key={order.id}
-              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+              className="card card-border border-base-300 bg-base-100 p-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-sm font-bold text-slate-900">
+                    <span className="text-sm font-bold text-base-content">
                       #{order.orderNumber}
                     </span>
                     <Badge tone={order.status === 'READY' ? 'success' : 'neutral'}>
                       {order.status}
                     </Badge>
                   </div>
-                  <p className="mt-1 text-sm font-medium text-slate-800">
+                  <p className="mt-1 text-sm font-medium text-base-content">
                     {order.customerName} ({order.customerPhone}) · ₹{order.totalAmount}
                   </p>
                   {order.deliveryDispatch && (
-                    <p className="mt-1 text-xs text-slate-600">
+                    <p className="mt-1 text-xs text-base-content/70">
                       Partner: <strong>{order.deliveryDispatch.deliveryPartner}</strong> ·
                       Booking Ref: <strong>{order.deliveryDispatch.bookingReference}</strong>
                       {order.deliveryDispatch.riderName

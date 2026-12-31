@@ -177,8 +177,8 @@ export const UsersPage: React.FC = () => {
               header: 'Staff Member',
               render: (u) => (
                 <div>
-                  <div className="font-medium text-ink">{u.user.fullName}</div>
-                  <div className="font-mono text-xs text-ink-muted">
+                  <div className="font-medium text-base-content">{u.user.fullName}</div>
+                  <div className="text-xs text-base-content/70">
                     {u.user.email ?? u.user.phone}
                   </div>
                 </div>
@@ -221,8 +221,8 @@ export const UsersPage: React.FC = () => {
             <div className="space-y-2">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="font-semibold text-ink">{u.user.fullName}</div>
-                  <div className="font-mono text-xs text-ink-muted">
+                  <div className="font-semibold text-base-content">{u.user.fullName}</div>
+                  <div className="text-xs text-base-content/70">
                     {u.user.email ?? u.user.phone}
                   </div>
                 </div>

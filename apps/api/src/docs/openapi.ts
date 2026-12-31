@@ -205,6 +205,59 @@ export const openApiSpec = {
         responses: { '201': { description: 'Grant created' } },
       },
     },
+    '/restaurants/{restaurantId}/branches/{branchId}/customers': {
+      get: {
+        summary: 'List customers of a single branch (search by name or phone)',
+        tags: ['Customers'],
+        security: [{ BearerAuth: [] }],
+        responses: {
+          '200': { description: 'Paginated branch customers' },
+          '403': { description: 'No customer access for this branch' },
+        },
+      },
+    },
+    '/restaurants/{restaurantId}/branches/{branchId}/menu': {
+      get: {
+        summary: 'Menu of a single branch (shared items and its own)',
+        tags: ['Menu'],
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Branch menu items' } },
+      },
+      post: {
+        summary: 'Add an item sold only by this branch',
+        tags: ['Menu'],
+        security: [{ BearerAuth: [] }],
+        responses: {
+          '201': { description: 'Item added' },
+          '409': { description: 'Name already on this branch menu' },
+        },
+      },
+    },
+    '/restaurants/{restaurantId}/branches/{branchId}/menu/{menuItemId}': {
+      patch: {
+        summary: 'Edit, reprice, hide or show an item for this branch only',
+        tags: ['Menu'],
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Item saved' } },
+      },
+      delete: {
+        summary: 'Remove an item from this branch menu only',
+        tags: ['Menu'],
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Item removed' } },
+      },
+    },
+    '/restaurants/{restaurantId}/branches/{branchId}/sales-target': {
+      put: {
+        summary: 'Set the monthly revenue target of a single branch',
+        tags: ['Financials'],
+        security: [{ BearerAuth: [] }],
+        responses: {
+          '200': { description: 'Target saved for the month' },
+          '403': { description: 'No financial access for this branch' },
+        },
+      },
+    },
     '/restaurants/{restaurantId}/branches/{branchId}/financial-grants': {
       post: {
         summary: 'Branch owner issues explicit branch financial grant',

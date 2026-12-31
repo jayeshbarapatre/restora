@@ -122,13 +122,15 @@ export const FinancialReportsPage: React.FC = () => {
           </div>
 
           <Card className="space-y-3">
-            <div className="flex items-center justify-between border-b border-border pb-2">
-              <h2 className="text-sm font-semibold text-ink">
+            <div className="flex items-center justify-between border-b border-base-300 pb-2">
+              <h2 className="text-sm font-semibold text-base-content">
                 Accounting Statement ({data.startDate} to {data.endDate})
               </h2>
             </div>
-            <dl className="divide-y divide-border text-sm">
+            <dl className="divide-y divide-base-300 text-sm">
               {[
+                ['Counter Sales (typed in)', data.counterRevenue],
+                ['Online Orders (completed and paid)', data.onlineRevenue],
                 ['Gross Revenue', data.revenue],
                 ['Discounts', `-${data.discounts}`],
                 ['Refunds', `-${data.refunds}`],
@@ -143,8 +145,8 @@ export const FinancialReportsPage: React.FC = () => {
                 ['Net Profit', data.netProfit],
               ].map(([label, val]) => (
                 <div key={label} className="flex items-center justify-between py-2">
-                  <dt className="text-ink-muted">{label}</dt>
-                  <dd className="font-mono font-semibold text-ink tabular-nums">
+                  <dt className="text-base-content/70">{label}</dt>
+                  <dd className="font-semibold text-base-content tabular-nums">
                     ₹{val}
                   </dd>
                 </div>

@@ -584,8 +584,14 @@ export function createInventoryRecipesRouter(
     authMiddleware.requireRestaurantScope({ allowSuperAdminNonFinancial: true }),
     asyncHandler(async (req, res) => {
       const restaurantId = getRouteParam(req, 'restaurantId');
+      const branchId = uuidSchema.safeParse(req.query.branchId);
       const items = await prisma.menuItem.findMany({
-        where: { restaurantId, isActive: true },
+        // Shared items, plus one branch's own items when that branch is given
+        where: {
+          restaurantId,
+          isActive: true,
+          OR: [{ branchId: null }, ...(branchId.success ? [{ branchId: branchId.data }] : [])],
+        },
         orderBy: [{ categoryName: 'asc' }, { name: 'asc' }],
       });
       sendSuccess(res, 200, items);
@@ -641,7 +647,7 @@ export function createInventoryRecipesRouter(
       const restaurantId = getRouteParam(req, 'restaurantId');
       const branchId = getRouteParam(req, 'branchId');
       const recipes = await prisma.recipe.findMany({
-        where: { restaurantId, branchId },
+        where: { restaurantId, branchId, menuItem: { isActive: true } },
         include: {
           menuItem: true,
           ingredients: {
@@ -716,7 +722,12 @@ export function createInventoryRecipesRouter(
 
       const saved = await prisma.$transaction(async (tx) => {
         const menuItem = await tx.menuItem.findFirst({
-          where: { id: req.body.menuItemId, restaurantId },
+          where: {
+            id: req.body.menuItemId,
+            restaurantId,
+            isActive: true,
+            OR: [{ branchId: null }, { branchId }],
+          },
         });
         if (!menuItem) throw new NotFoundError('Dish not found in restaurant');
 

@@ -105,7 +105,7 @@ export const DailySalesPage: React.FC = () => {
     <div className="space-y-4">
       <PageHeader
         title="Daily Sales"
-        subtitle="Record manual daily sales with separate sales channels and payment methods."
+        subtitle="Record counter sales only. Completed and paid online orders are added to revenue automatically."
         actions={
           <Button
             icon={<Plus className="h-4 w-4" />}
@@ -137,7 +137,7 @@ export const DailySalesPage: React.FC = () => {
               key: 'date',
               header: 'Date',
               render: (s) => (
-                <span className="font-mono text-xs tabular-nums">
+                <span className="text-xs tabular-nums">
                   {s.saleDate.slice(0, 10)}
                 </span>
               ),
@@ -155,15 +155,15 @@ export const DailySalesPage: React.FC = () => {
             {
               key: 'orders',
               header: 'Orders',
-              render: (s) => <span className="font-mono text-xs">{s.orderCount}</span>,
+              render: (s) => <span className="text-xs">{s.orderCount}</span>,
             },
             {
               key: 'net',
               header: 'Net Sales',
               render: (s) => (
-                <div className="text-right font-mono text-xs tabular-nums">
-                  <div className="font-semibold text-ink">₹{s.netAmount}</div>
-                  <div className="text-ink-muted">
+                <div className="text-right text-xs tabular-nums">
+                  <div className="font-semibold text-base-content">₹{s.netAmount}</div>
+                  <div className="text-base-content/70">
                     Gross ₹{s.grossAmount} · Disc ₹{s.discountAmount} · Ref ₹{s.refundAmount}
                   </div>
                 </div>
@@ -173,17 +173,17 @@ export const DailySalesPage: React.FC = () => {
           renderMobileCard={(s) => (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-xs text-ink-muted">
+                <span className="text-xs text-base-content/70">
                   {s.saleDate.slice(0, 10)}
                 </span>
-                <span className="font-mono text-sm font-semibold text-ink tabular-nums">
+                <span className="text-sm font-semibold text-base-content tabular-nums">
                   ₹{s.netAmount}
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <Badge tone="accent">{s.channel}</Badge>
                 <Badge tone="neutral">{s.paymentMethod}</Badge>
-                <span className="text-xs text-ink-muted">{s.orderCount} orders</span>
+                <span className="text-xs text-base-content/70">{s.orderCount} orders</span>
               </div>
             </div>
           )}

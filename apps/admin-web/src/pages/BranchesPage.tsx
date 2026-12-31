@@ -278,8 +278,8 @@ export const BranchesPage: React.FC = () => {
               header: 'Branch',
               render: (b) => (
                 <div>
-                  <div className="font-medium text-ink">{b.name}</div>
-                  <div className="font-mono text-xs text-ink-muted">
+                  <div className="font-medium text-base-content">{b.name}</div>
+                  <div className="text-xs text-base-content/70">
                     {b.code} · /{b.slug}
                   </div>
                 </div>
@@ -290,10 +290,10 @@ export const BranchesPage: React.FC = () => {
               header: 'Location & Phone',
               render: (b) => (
                 <div className="text-xs">
-                  <div className="text-ink">
+                  <div className="text-base-content">
                     {b.city}, {b.state}
                   </div>
-                  <div className="font-mono text-ink-muted">{b.phone}</div>
+                  <div className="text-base-content/70">{b.phone}</div>
                 </div>
               ),
             },
@@ -301,7 +301,7 @@ export const BranchesPage: React.FC = () => {
               key: 'upi',
               header: 'UPI Identity',
               render: (b) => (
-                <div className="font-mono text-xs text-ink-muted">
+                <div className="text-xs text-base-content/70">
                   {b.upiVpa ?? 'Not configured'}
                 </div>
               ),
@@ -312,7 +312,7 @@ export const BranchesPage: React.FC = () => {
               render: (b) => (
                 <div className="flex flex-col gap-1">
                   <Badge tone={statusTone(b.status)}>{b.status}</Badge>
-                  <span className="text-[11px] text-ink-muted">
+                  <span className="text-[11px] text-base-content/70">
                     Online: {b.isAcceptingOnlineOrders ? 'Open' : 'Paused'}
                   </span>
                 </div>
@@ -377,16 +377,16 @@ export const BranchesPage: React.FC = () => {
             <div className="space-y-2.5">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="font-semibold text-ink">{b.name}</div>
-                  <div className="font-mono text-xs text-ink-muted">
+                  <div className="font-semibold text-base-content">{b.name}</div>
+                  <div className="text-xs text-base-content/70">
                     {b.code} · {b.city}
                   </div>
                 </div>
                 <Badge tone={statusTone(b.status)}>{b.status}</Badge>
               </div>
-              <div className="text-xs text-ink-muted">
-                UPI: <span className="font-mono">{b.upiVpa ?? 'Not set'}</span> · Phone:{' '}
-                <span className="font-mono">{b.phone}</span>
+              <div className="text-xs text-base-content/70">
+                UPI: <span>{b.upiVpa ?? 'Not set'}</span> · Phone:{' '}
+                <span>{b.phone}</span>
               </div>
               <div className="flex flex-wrap gap-2 pt-1">
                 <Button

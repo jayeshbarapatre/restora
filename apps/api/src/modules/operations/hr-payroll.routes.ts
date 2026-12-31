@@ -5,6 +5,7 @@ import {
   createPayrollRunSchema,
   createStaffProfileSchema,
   markAttendanceSchema,
+  payrollPreviewQuerySchema,
   recordPayrollPaymentSchema,
   transferStaffSchema,
   updateStaffProfileSchema,
@@ -24,6 +25,7 @@ import {
 import type { AuthMiddleware } from '../../middleware/auth-rbac.js';
 import { validateRequest } from '../../middleware/validate.js';
 import { writeAuditLog } from '../audit-logs/audit.service.js';
+import { buildPayrollPreview } from './payroll-calculation.service.js';
 
 const branchParamsSchema = z.object({
   restaurantId: uuidSchema,
@@ -295,18 +297,21 @@ export function createHrPayrollRouter(
         });
         if (!staff) throw new NotFoundError('Staff member not found in branch');
 
-        const upserted = await tx.attendanceRecord.upsert({
-          where: {
-            branchId_staffProfileId_attendanceDate: {
-              branchId,
-              staffProfileId: req.body.staffProfileId,
-              attendanceDate,
-            },
+        const where = {
+          branchId_staffProfileId_attendanceDate: {
+            branchId,
+            staffProfileId: req.body.staffProfileId,
+            attendanceDate,
           },
+        };
+        const before = await tx.attendanceRecord.findUnique({ where });
+        const upserted = await tx.attendanceRecord.upsert({
+          where,
+          // Prisma skips undefined fields, so changing only the status keeps overtime and notes
           update: {
             status: req.body.status,
             overtimeMinutes: req.body.overtimeMinutes,
-            notes: req.body.notes ?? null,
+            notes: req.body.notes,
             markedByUserId: req.auth!.user.id,
           },
           create: {
@@ -315,7 +320,7 @@ export function createHrPayrollRouter(
             staffProfileId: req.body.staffProfileId,
             attendanceDate,
             status: req.body.status,
-            overtimeMinutes: req.body.overtimeMinutes,
+            overtimeMinutes: req.body.overtimeMinutes ?? 0,
             notes: req.body.notes ?? null,
             markedByUserId: req.auth!.user.id,
           },
@@ -328,10 +333,14 @@ export function createHrPayrollRouter(
           action: 'ATTENDANCE_MARKED',
           entityType: 'attendance_record',
           entityId: upserted.id,
+          beforeJson: before
+            ? { status: before.status, overtimeMinutes: before.overtimeMinutes }
+            : undefined,
           afterJson: {
             staffProfileId: req.body.staffProfileId,
             date: req.body.attendanceDate,
-            status: req.body.status,
+            status: upserted.status,
+            overtimeMinutes: upserted.overtimeMinutes,
           },
           ...meta,
         });
@@ -368,6 +377,31 @@ export function createHrPayrollRouter(
         },
       });
       sendSuccess(res, 200, runs);
+    })
+  );
+
+  // Pay worked out from attendance and overtime. Saves nothing.
+  router.get(
+    '/:restaurantId/branches/:branchId/payroll-preview',
+    validateRequest({ params: branchParamsSchema, query: payrollPreviewQuerySchema }),
+    authMiddleware.requireBranchPermission('payroll:manage', {
+      writeMode: 'READ_ONLY',
+    }),
+    asyncHandler(async (req, res) => {
+      const period = payrollPreviewQuerySchema.parse(req.query);
+      const days =
+        (Date.parse(period.periodEnd) - Date.parse(period.periodStart)) / 86_400_000 + 1;
+      if (!(days >= 1)) throw new ValidationError('Period start cannot be after period end');
+      if (days > 92) throw new ValidationError('Choose a period of 3 months or less');
+      const preview = await buildPayrollPreview(
+        prisma,
+        {
+          restaurantId: getRouteParam(req, 'restaurantId'),
+          branchId: getRouteParam(req, 'branchId'),
+        },
+        period
+      );
+      sendSuccess(res, 200, preview);
     })
   );
 
@@ -440,12 +474,50 @@ export function createHrPayrollRouter(
           }
         );
 
+        const periodStart = new Date(`${req.body.periodStart}T00:00:00.000Z`);
+        const periodEnd = new Date(`${req.body.periodEnd}T00:00:00.000Z`);
+        const replaceId: string | undefined = req.body.replaceDraftRunId;
+        const existing = await tx.payrollRun.findFirst({
+          where: { restaurantId, branchId, periodStart, periodEnd },
+        });
+        if (existing && existing.id !== replaceId) {
+          throw new ConflictError('CONFLICT', 'A payroll run for these dates already exists');
+        }
+        if (replaceId) {
+          // The status condition also stops a run that was finalized a moment ago.
+          const { count } = await tx.payrollRun.updateMany({
+            where: { id: existing?.id ?? replaceId, restaurantId, branchId, periodStart, periodEnd, status: 'DRAFT' },
+            data: { totalGross, totalNet },
+          });
+          if (count !== 1) {
+            throw new ConflictError('CONFLICT', 'Only a draft for the same dates can be replaced');
+          }
+          await tx.payrollEntry.deleteMany({ where: { payrollRunId: replaceId } });
+          const replaced = await tx.payrollRun.update({
+            where: { id: replaceId },
+            data: { entries: { create: computedEntries } },
+            include: { entries: true },
+          });
+          await writeAuditLog(tx, {
+            restaurantId,
+            branchId,
+            actorUserId: req.auth!.user.id,
+            action: 'PAYROLL_DRAFT_REPLACED',
+            entityType: 'payroll_run',
+            entityId: replaceId,
+            beforeJson: { totalNet: existing!.totalNet.toFixed(2) },
+            afterJson: { totalNet: totalNet.toFixed(2) },
+            ...meta,
+          });
+          return replaced;
+        }
+
         const run = await tx.payrollRun.create({
           data: {
             restaurantId,
             branchId,
-            periodStart: new Date(`${req.body.periodStart}T00:00:00.000Z`),
-            periodEnd: new Date(`${req.body.periodEnd}T00:00:00.000Z`),
+            periodStart,
+            periodEnd,
             totalGross,
             totalNet,
             entries: { create: computedEntries },

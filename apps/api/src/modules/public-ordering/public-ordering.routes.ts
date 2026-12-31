@@ -169,7 +169,21 @@ export function createPublicOrderingRouter(
 
       const [items, overrides] = await Promise.all([
         prisma.menuItem.findMany({
-          where: { restaurantId: restaurant.id, isActive: true },
+          // Before the branch is known, also list items that only one open branch sells
+          where: {
+            restaurantId: restaurant.id,
+            isActive: true,
+            OR: [
+              { branchId: null },
+              branchId
+                ? { branchId }
+                : {
+                    branch: { status: 'ACTIVE', isAcceptingOnlineOrders: true },
+                    branchMenuItems: { none: { isAvailable: false } },
+                  },
+            ],
+          },
+          include: { branch: { select: { name: true } } },
           orderBy: [{ categoryName: 'asc' }, { name: 'asc' }],
         }),
         branchId
@@ -201,6 +215,7 @@ export function createPublicOrderingRouter(
             imageUrl: item.imageUrl,
             foodType: item.foodType,
             price: formatMoney(effectivePrice),
+            onlyAtBranchName: item.branch?.name ?? null,
           };
         });
 
@@ -621,7 +636,8 @@ export function createPublicOrderingRouter(
         (item: { menuItemId: string; quantity: number }) => {
           const mi = menuItemMap.get(item.menuItemId)!;
           const override = overrideMap.get(item.menuItemId);
-          if (override && !override.isAvailable) {
+          const soldElsewhere = mi.branchId !== null && mi.branchId !== selectedBranch!.id;
+          if (soldElsewhere || (override && !override.isAvailable)) {
             throw new ValidationError(
               `"${mi.name}" is currently unavailable at ${selectedBranch!.name}`
             );
@@ -673,8 +689,8 @@ export function createPublicOrderingRouter(
       const created = await prisma.$transaction(async (tx) => {
         const customer = await tx.customer.upsert({
           where: {
-            restaurantId_phone: {
-              restaurantId: restaurant.id,
+            branchId_phone: {
+              branchId: selectedBranch!.id,
               phone: req.body.customerPhone,
             },
           },
@@ -683,6 +699,7 @@ export function createPublicOrderingRouter(
           },
           create: {
             restaurantId: restaurant.id,
+            branchId: selectedBranch!.id,
             fullName: req.body.customerName,
             phone: req.body.customerPhone,
           },
@@ -700,6 +717,7 @@ export function createPublicOrderingRouter(
           await tx.customerAddress.create({
             data: {
               restaurantId: restaurant.id,
+              branchId: selectedBranch!.id,
               customerId: customer.id,
               addressLine: fullAddressLine.slice(0, 300),
               landmark: req.body.address.landmark ?? null,

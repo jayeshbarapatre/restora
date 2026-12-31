@@ -504,14 +504,30 @@ export type InventoryMovementType = (typeof INVENTORY_MOVEMENT_TYPES)[number];
 export const REPORT_PERIODS = ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY', 'CUSTOM'] as const;
 export type ReportPeriod = (typeof REPORT_PERIODS)[number];
 
+export interface BranchMonthlyTargetProgress {
+  /** YYYY-MM */
+  month: string;
+  /** Null until a target is set for this month */
+  targetAmount: string | null;
+  achievedAmount: string;
+  remainingAmount: string | null;
+  daysLeft: number;
+}
+
 export interface BranchDashboardMetrics {
   date: string;
   financialAccess: boolean;
   salesToday: string | null;
   expensesToday: string | null;
   netProfitEstimate: string | null;
+  /** Counter sales orders typed in today plus online orders completed today */
   ordersCount: number;
   pendingOrdersCount: number;
+  onlineCompletedTodayCount: number;
+  /** Completed online orders not yet counted as revenue because payment is not verified */
+  completedAwaitingPaymentCount: number;
+  /** Null when the caller has no branch financial access */
+  monthlyTarget: BranchMonthlyTargetProgress | null;
   inventoryAlertsCount: number;
   attendanceToday: {
     present: number;
@@ -528,6 +544,9 @@ export interface FinancialReportSummary {
   startDate: string;
   endDate: string;
   revenue: string;
+  /** Parts of revenue: typed-in daily sales, and completed and paid online orders */
+  counterRevenue: string;
+  onlineRevenue: string;
   discounts: string;
   refunds: string;
   netRevenue: string;
@@ -638,6 +657,22 @@ export interface PublicMenuItem {
   imageUrl: string | null;
   foodType: FoodType;
   price: string;
+  /** Set when only this branch sells the item */
+  onlyAtBranchName: string | null;
+}
+
+/** One item on a branch's own menu page */
+export interface BranchMenuItemDto {
+  id: string;
+  name: string;
+  categoryName: string;
+  description: string | null;
+  imageUrl: string | null;
+  foodType: FoodType;
+  price: string;
+  isAvailable: boolean;
+  /** Shared items come from the restaurant menu; the others belong to this branch */
+  isShared: boolean;
 }
 
 export interface PublicMenuResponse {
@@ -868,6 +903,28 @@ export interface BranchOrderDetail {
   updatedAt: string;
 }
 
+export interface BranchCustomerDto {
+  id: string;
+  fullName: string;
+  phone: string;
+  ordersCount: number;
+  lastOrderAt: string | null;
+  createdAt: string;
+  addresses: Array<{
+    id: string;
+    addressLine: string;
+    landmark: string | null;
+  }>;
+}
+
+export interface BranchCustomerList {
+  items: BranchCustomerDto[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
 export interface AdvanceOrderReminderDto {
   id: string;
   orderId: string;
@@ -877,4 +934,33 @@ export interface AdvanceOrderReminderDto {
   remindAt: string;
   status: ReminderStatus;
   sentAt: string | null;
+}
+
+export interface PayrollPreviewEntryDto {
+  staffProfileId: string;
+  employeeCode: string;
+  fullName: string;
+  designation: string;
+  salaryType: 'MONTHLY' | 'DAILY' | 'HOURLY';
+  baseSalaryRate: string;
+  days: { present: number; halfDay: number; absent: number; leave: number; unmarked: number };
+  overtimeMinutes: number;
+  baseSalary: string;
+  overtimePay: string;
+  deductions: string;
+  bonuses: string;
+  advancesDeducted: string;
+  /** Whether this person should be ticked by default. */
+  include: boolean;
+  warnings: string[];
+}
+
+export interface PayrollPreviewDto {
+  periodStart: string;
+  periodEnd: string;
+  overtimeMultiplier: number;
+  hoursPerDay: number;
+  existingRun: { id: string; status: 'DRAFT' | 'FINALIZED' | 'PAID'; totalNet: string } | null;
+  movedToOtherBranch: string[];
+  entries: PayrollPreviewEntryDto[];
 }

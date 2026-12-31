@@ -1,37 +1,25 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@import '@fontsource-variable/outfit';
 
-:root {
-  --color-canvas: #f7f6f3;
-  --color-surface: #ffffff;
-  --color-surface-muted: #f0eee9;
-  --color-border: #e4e1da;
-  --color-ink: #171614;
-  --color-ink-muted: #5e5a53;
-  --color-accent: #c2410c;
-  --color-accent-hover: #9a3412;
-  --color-accent-soft: #ffedd5;
-  --color-success: #15803d;
-  --color-warning: #b45309;
-  --color-danger: #b91c1c;
-  --radius-card: 12px;
-  --radius-control: 8px;
+/* Every daisyUI theme is available; the ThemePicker sets data-theme on <html>. */
+@plugin 'daisyui' {
+  themes: all;
+}
+
+/* daisyUI's brand typeface, with system fonts for glyphs Outfit does not cover. */
+@theme {
+  --font-sans: 'Outfit Variable', 'Outfit', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
 }
 
 @layer base {
   html,
   body {
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     overflow-x: hidden;
-  }
-
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
+    -webkit-tap-highlight-color: transparent;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
 }

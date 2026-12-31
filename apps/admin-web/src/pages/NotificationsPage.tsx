@@ -75,22 +75,22 @@ export const NotificationsPage: React.FC = () => {
           description="No notifications have been recorded for your account yet."
         />
       ) : (
-        <Card className="divide-y divide-border p-0 sm:p-0">
+        <Card className="divide-y divide-base-300 p-0 sm:p-0">
           {data.items.map((n) => (
             <div
               key={n.id}
               className={`flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between ${
-                !n.isRead ? 'bg-accent-soft/25' : ''
+                !n.isRead ? 'bg-primary/10' : ''
               }`}
             >
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold text-ink">{n.title}</span>
+                  <span className="text-sm font-semibold text-base-content">{n.title}</span>
                   {!n.isRead ? <Badge tone="accent">Unread</Badge> : null}
                   <Badge tone="neutral">{n.type}</Badge>
                 </div>
-                <p className="text-xs text-ink-muted sm:text-sm">{n.body}</p>
-                <div className="font-mono text-[11px] text-ink-muted tabular-nums">
+                <p className="text-xs text-base-content/70 sm:text-sm">{n.body}</p>
+                <div className="text-[11px] text-base-content/70 tabular-nums">
                   {new Date(n.createdAt).toLocaleString()}
                 </div>
               </div>

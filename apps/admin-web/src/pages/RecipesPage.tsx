@@ -63,12 +63,12 @@ export const RecipesPage: React.FC = () => {
   });
 
   const { data: dishes } = useQuery({
-    queryKey: ['restaurants', selectedRestaurantId, 'menu-items'],
-    enabled: Boolean(selectedRestaurantId && recipeOpen),
+    queryKey: ['branches', selectedRestaurantId, selectedBranchId, 'menu-items'],
+    enabled: Boolean(selectedRestaurantId && selectedBranchId && recipeOpen),
     queryFn: () =>
       apiClient.request<Array<{ id: string; name: string; sellingPrice: string }>>(
         'GET',
-        `/restaurants/${selectedRestaurantId}/menu-items`
+        `/restaurants/${selectedRestaurantId}/menu-items?branchId=${selectedBranchId}`
       ),
   });
 
@@ -84,15 +84,21 @@ export const RecipesPage: React.FC = () => {
 
   const dishMutation = useMutation({
     mutationFn: () =>
-      apiClient.request('POST', `/restaurants/${selectedRestaurantId}/menu-items`, {
-        body: {
-          name: dishForm.name,
-          categoryName: dishForm.categoryName,
-          sellingPrice: Number(dishForm.sellingPrice),
-        },
-      }),
+      apiClient.request(
+        'POST',
+        `/restaurants/${selectedRestaurantId}/branches/${selectedBranchId}/menu`,
+        {
+          body: {
+            name: dishForm.name,
+            categoryName: dishForm.categoryName,
+            price: Number(dishForm.sellingPrice),
+          },
+        }
+      ),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['restaurants', selectedRestaurantId] });
+      queryClient.invalidateQueries({
+        queryKey: ['branches', selectedRestaurantId, selectedBranchId],
+      });
       setDishOpen(false);
       setFormErr(null);
     },
@@ -182,25 +188,25 @@ export const RecipesPage: React.FC = () => {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {recipes.map((r) => (
             <Card key={r.id} className="space-y-2.5">
-              <div className="flex items-start justify-between gap-2 border-b border-border pb-2">
+              <div className="flex items-start justify-between gap-2 border-b border-base-300 pb-2">
                 <div>
-                  <div className="font-semibold text-ink">{r.dishName}</div>
-                  <div className="text-xs text-ink-muted">
+                  <div className="font-semibold text-base-content">{r.dishName}</div>
+                  <div className="text-xs text-base-content/70">
                     {r.categoryName} · Selling ₹{r.sellingPrice}
                   </div>
                 </div>
                 <Badge tone="accent">Margin {r.grossMarginPercent}%</Badge>
               </div>
-              <div className="font-mono text-xs text-ink tabular-nums">
+              <div className="text-xs text-base-content tabular-nums">
                 Cost/Portion: <strong>₹{r.costPerPortion}</strong> (Yield: {r.yieldPortions})
               </div>
-              <ul className="space-y-1 text-xs text-ink-muted">
+              <ul className="space-y-1 text-xs text-base-content/70">
                 {r.ingredients.map((ing) => (
                   <li key={ing.id} className="flex justify-between">
                     <span>
                       {ing.inventoryItemName}: {ing.quantityRequired} {ing.unit}
                     </span>
-                    <span className="font-mono tabular-nums">₹{ing.ingredientCost}</span>
+                    <span className="tabular-nums">₹{ing.ingredientCost}</span>
                   </li>
                 ))}
               </ul>

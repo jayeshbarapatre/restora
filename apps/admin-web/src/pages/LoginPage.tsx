@@ -9,6 +9,7 @@ import {
   Dialog,
   TextField,
 } from '../components/ui';
+import { ThemePicker } from '../components/ThemePicker';
 import { useAuth } from '../context/AuthContext';
 import { apiClient } from '../lib/api';
 
@@ -89,16 +90,17 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-8">
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-base-200 px-4 py-8">
+      <ThemePicker className="absolute right-3 top-3" />
       <div className="w-full max-w-md space-y-5">
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-card bg-accent text-lg font-bold text-white shadow-sm">
+          <div className="flex size-12 items-center justify-center rounded-box bg-primary text-lg font-bold text-primary-content">
             R
           </div>
-          <h1 className="mt-3 text-2xl font-semibold tracking-tight text-ink">
+          <h1 className="mt-3 text-2xl font-semibold tracking-tight text-base-content">
             Restora Admin Panel
           </h1>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="mt-1 text-sm text-base-content/70">
             Multi-restaurant operations & branch control console
           </p>
         </div>
@@ -137,7 +139,7 @@ export const LoginPage: React.FC = () => {
                   setResetStep('request');
                   setResetOpen(true);
                 }}
-                className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-medium text-accent hover:underline"
+                className="inline-flex min-h-[36px] items-center gap-1.5 link link-primary text-xs font-medium"
               >
                 <KeyRound className="h-3.5 w-3.5" />
                 Forgot / Reset password?
@@ -150,8 +152,8 @@ export const LoginPage: React.FC = () => {
           </form>
         </Card>
 
-        <div className="flex items-center justify-center gap-2 text-xs text-ink-muted">
-          <ShieldCheck className="h-4 w-4 text-accent" />
+        <div className="flex items-center justify-center gap-2 text-xs text-base-content/70">
+          <ShieldCheck className="size-4 text-primary" />
           <span>Backend-enforced tenant, branch & financial isolation</span>
         </div>
       </div>

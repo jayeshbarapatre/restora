@@ -179,13 +179,13 @@ export const FinancialGrantsPage: React.FC = () => {
               header: 'Grantee',
               render: (g) => (
                 <div>
-                  <div className="flex items-center gap-2 font-medium text-ink">
+                  <div className="flex items-center gap-2 font-medium text-base-content">
                     <span>{g.grantee.fullName}</span>
                     {g.grantee.isSuperAdmin ? (
                       <Badge tone="accent">Super Admin</Badge>
                     ) : null}
                   </div>
-                  <div className="font-mono text-xs text-ink-muted">
+                  <div className="text-xs text-base-content/70">
                     {g.grantee.email}
                   </div>
                 </div>
@@ -203,8 +203,8 @@ export const FinancialGrantsPage: React.FC = () => {
               header: 'Reason & Granted By',
               render: (g) => (
                 <div className="text-xs">
-                  <div className="text-ink">{g.reason}</div>
-                  <div className="text-ink-muted">By: {g.grantedByOwner.fullName}</div>
+                  <div className="text-base-content">{g.reason}</div>
+                  <div className="text-base-content/70">By: {g.grantedByOwner.fullName}</div>
                 </div>
               ),
             },
@@ -232,7 +232,7 @@ export const FinancialGrantsPage: React.FC = () => {
                     Revoke
                   </Button>
                 ) : (
-                  <span className="text-xs text-ink-muted">—</span>
+                  <span className="text-xs text-base-content/70">—</span>
                 ),
             },
           ]}
@@ -240,14 +240,14 @@ export const FinancialGrantsPage: React.FC = () => {
             <div className="space-y-2">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="font-semibold text-ink">{g.grantee.fullName}</div>
-                  <div className="font-mono text-xs text-ink-muted">{g.grantee.email}</div>
+                  <div className="font-semibold text-base-content">{g.grantee.fullName}</div>
+                  <div className="text-xs text-base-content/70">{g.grantee.email}</div>
                 </div>
                 <Badge tone={g.revokedAt ? 'danger' : 'success'}>
                   {g.revokedAt ? 'REVOKED' : g.accessLevel}
                 </Badge>
               </div>
-              <p className="text-xs text-ink-muted">{g.reason}</p>
+              <p className="text-xs text-base-content/70">{g.reason}</p>
               {!g.revokedAt && isBranchOwnerHere ? (
                 <Button
                   size="sm"
@@ -264,18 +264,18 @@ export const FinancialGrantsPage: React.FC = () => {
       )}
 
       <Card>
-        <h2 className="text-sm font-semibold text-ink">
+        <h2 className="text-sm font-semibold text-base-content">
           Your Received Financial Grants ({me?.financialAccessGrants.length ?? 0})
         </h2>
         {!me?.financialAccessGrants.length ? (
-          <p className="mt-1 text-xs text-ink-muted">
+          <p className="mt-1 text-xs text-base-content/70">
             You do not currently hold any third-party branch financial access grants.
           </p>
         ) : (
-          <ul className="mt-2 divide-y divide-border text-xs">
+          <ul className="mt-2 divide-y divide-base-300 text-xs">
             {me.financialAccessGrants.map((fg) => (
               <li key={fg.id} className="flex items-center justify-between py-2">
-                <span className="font-medium text-ink">Branch: {fg.branchName}</span>
+                <span className="font-medium text-base-content">Branch: {fg.branchName}</span>
                 <Badge tone={statusTone(fg.accessLevel)}>{fg.accessLevel}</Badge>
               </li>
             ))}

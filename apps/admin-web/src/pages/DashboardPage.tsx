@@ -16,6 +16,7 @@ import {
   Lock,
   ShoppingBag,
   TrendingUp,
+  CheckCircle2,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -29,6 +30,7 @@ import {
   SkeletonBlock,
   StatCard,
 } from '../components/ui';
+import { MonthlyTargetCard } from '../components/MonthlyTargetCard';
 import { useAuth } from '../context/AuthContext';
 import { apiClient } from '../lib/api';
 
@@ -54,6 +56,7 @@ export const DashboardPage: React.FC = () => {
   } = useQuery({
     queryKey: ['branches', selectedRestaurantId, selectedBranchId, 'dashboard-metrics'],
     enabled: Boolean(selectedRestaurantId && selectedBranchId),
+    refetchInterval: 30_000,
     queryFn: () =>
       apiClient.request<BranchDashboardMetrics>(
         'GET',
@@ -129,10 +132,10 @@ export const DashboardPage: React.FC = () => {
 
             <Card>
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-ink">
+                <h2 className="text-sm font-semibold text-base-content">
                   Recent Non-Financial Audit Events
                 </h2>
-                <Activity className="h-4 w-4 text-ink-muted" />
+                <Activity className="h-4 w-4 text-base-content/70" />
               </div>
               {platformDash.recentAuditLogs.length === 0 ? (
                 <EmptyState
@@ -140,7 +143,7 @@ export const DashboardPage: React.FC = () => {
                   description="Operational and security actions will appear here automatically."
                 />
               ) : (
-                <ul className="divide-y divide-border text-xs sm:text-sm">
+                <ul className="divide-y divide-base-300 text-xs sm:text-sm">
                   {platformDash.recentAuditLogs.map((log) => (
                     <li
                       key={log.id}
@@ -148,11 +151,11 @@ export const DashboardPage: React.FC = () => {
                     >
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge tone="accent">{log.action}</Badge>
-                        <span className="font-mono text-xs text-ink-muted">
+                        <span className="text-xs text-base-content/70">
                           {log.entityType}
                         </span>
                       </div>
-                      <span className="font-mono text-xs text-ink-muted tabular-nums">
+                      <span className="text-xs text-base-content/70 tabular-nums">
                         {new Date(log.createdAt).toLocaleString()}
                       </span>
                     </li>
@@ -166,10 +169,10 @@ export const DashboardPage: React.FC = () => {
         {selectedRestaurantId && selectedBranchId ? (
           <Card>
             <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-ink">
+              <h2 className="text-sm font-semibold text-base-content">
                 Selected Branch Operational & Financial Gate
               </h2>
-              <Lock className="h-4 w-4 text-ink-muted" />
+              <Lock className="h-4 w-4 text-base-content/70" />
             </div>
             {metricsLoading ? (
               <SkeletonBlock rows={2} />
@@ -258,16 +261,30 @@ export const DashboardPage: React.FC = () => {
             <StatCard
               label="Orders Today"
               value={branchMetrics.ordersCount}
-              sublabel="Recorded sales orders"
+              sublabel="Counter sales + completed online orders"
               icon={<ShoppingBag className="h-4 w-4" />}
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {branchMetrics.monthlyTarget ? (
+            <MonthlyTargetCard target={branchMetrics.monthlyTarget} />
+          ) : null}
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard
+              label="Online Orders Completed Today"
+              value={branchMetrics.onlineCompletedTodayCount}
+              sublabel={
+                branchMetrics.completedAwaitingPaymentCount > 0
+                  ? `${branchMetrics.completedAwaitingPaymentCount} completed but payment not verified, so not in sales`
+                  : 'All completed orders are paid'
+              }
+              icon={<CheckCircle2 className="h-4 w-4" />}
+            />
             <StatCard
               label="Pending Orders"
               value={branchMetrics.pendingOrdersCount}
-              sublabel="Open orders awaiting completion"
+              sublabel="Online orders not completed yet"
               icon={<Clock className="h-4 w-4" />}
             />
             <StatCard

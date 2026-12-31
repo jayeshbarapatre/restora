@@ -6,6 +6,8 @@ import {
   Bell,
   Boxes,
   Building2,
+  BookOpen,
+  Contact,
   ChefHat,
   FileBarChart,
   GitBranch,
@@ -26,6 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { ThemePicker } from '../components/ThemePicker';
 import { apiClient } from '../lib/api';
 
 interface NavItem {
@@ -122,6 +125,28 @@ export const AdminLayout: React.FC = () => {
       label: 'Orders & UPI',
       icon: <Receipt className="h-4 w-4" />,
       visible: Boolean(selectedRestaurantId && selectedBranchId) && can('order.online:read'),
+    },
+    {
+      to: '/menu',
+      label: 'Menu',
+      icon: <BookOpen className="h-4 w-4" />,
+      visible:
+        Boolean(selectedRestaurantId && selectedBranchId) &&
+        !isSuperAdmin &&
+        can('menu.branch_override:manage'),
+    },
+    {
+      to: '/customers',
+      label: 'Customers',
+      icon: <Contact className="h-4 w-4" />,
+      // The API refuses riders the full customer list, so do not offer it to them.
+      visible:
+        Boolean(selectedRestaurantId && selectedBranchId) &&
+        !isSuperAdmin &&
+        can('customer:read_manage') &&
+        !me?.assignments.some(
+          (a) => a.branchId === selectedBranchId && a.roleCode === 'DELIVERY_RIDER'
+        ),
     },
     {
       to: '/kitchen',
@@ -255,116 +280,47 @@ export const AdminLayout: React.FC = () => {
 
   const visibleNav = navItems.filter((item) => item.visible);
 
-  const renderLinks = (onSelect?: () => void) => (
-    <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Main navigation">
-      {visibleNav.map((item) => (
-        <NavLink
-          key={item.to}
-          to={item.to}
-          onClick={onSelect}
-          className={({ isActive }) =>
-            `flex min-h-[42px] items-center gap-2.5 rounded-control px-3 py-2 text-sm font-medium transition-colors ${
-              isActive
-                ? 'bg-accent-soft text-accent'
-                : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
-            }`
-          }
-        >
-          {item.icon}
-          <span className="truncate">{item.label}</span>
-        </NavLink>
-      ))}
-    </nav>
-  );
+  const closeDrawer = () => setDrawerOpen(false);
+
+  const handleSignOut = async () => {
+    await logout();
+    navigate('/login');
+  };
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawerOpen]);
+
+  const dockLinkClass = ({ isActive }: { isActive: boolean }) =>
+    isActive ? 'dock-active text-primary' : '';
 
   return (
-    <div className="flex min-h-screen bg-canvas text-ink">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-surface lg:flex">
-        <div className="flex h-14 items-center gap-2.5 border-b border-border px-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded-control bg-accent text-sm font-bold text-white">
-            R
-          </div>
-          <div className="min-w-0">
-            <div className="truncate text-sm font-semibold text-ink">Restora</div>
-            <div className="truncate text-[11px] text-ink-muted">
-              {isSuperAdmin ? 'Platform Super Admin' : 'Operations Console'}
-            </div>
-          </div>
-        </div>
-        {renderLinks()}
-        <div className="border-t border-border p-3">
-          <button
-            type="button"
-            onClick={async () => {
-              await logout();
-              navigate('/login');
-            }}
-            className="flex min-h-[40px] w-full items-center gap-2.5 rounded-control px-3 py-2 text-sm font-medium text-ink-muted hover:bg-surface-muted hover:text-danger"
-          >
-            <LogOut className="h-4 w-4" />
-            <span>Sign out</span>
-          </button>
-        </div>
-      </aside>
-
-      {/* Mobile Navigation Drawer */}
-      {drawerOpen ? (
-        <div
-          className="fixed inset-0 z-50 flex bg-ink/40 lg:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navigation menu"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setDrawerOpen(false);
-          }}
-        >
-          <div className="flex h-full w-72 max-w-[85vw] flex-col bg-surface shadow-xl">
-            <div className="flex h-14 items-center justify-between border-b border-border px-4">
-              <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-control bg-accent text-xs font-bold text-white">
-                  R
-                </div>
-                <span className="text-sm font-semibold text-ink">Restora</span>
-              </div>
-              <button
-                type="button"
-                aria-label="Close navigation menu"
-                onClick={() => setDrawerOpen(false)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-control text-ink-muted hover:bg-surface-muted"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            {renderLinks(() => setDrawerOpen(false))}
-            <div className="border-t border-border p-3">
-              <button
-                type="button"
-                onClick={async () => {
-                  await logout();
-                  navigate('/login');
-                }}
-                className="flex min-h-[44px] w-full items-center gap-2.5 rounded-control px-3 py-2 text-sm font-medium text-danger hover:bg-surface-muted"
-              >
-                <LogOut className="h-4 w-4" />
-                <span>Sign out</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+    <div className="drawer lg:drawer-open">
+      <input
+        type="checkbox"
+        className="drawer-toggle"
+        checked={drawerOpen}
+        readOnly
+        tabIndex={-1}
+        aria-hidden="true"
+      />
 
       {/* Main Content Shell */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex min-h-[56px] flex-wrap items-center justify-between gap-2 border-b border-border bg-surface/95 px-3 py-2 backdrop-blur sm:px-5">
+      <div className="drawer-content flex min-h-screen min-w-0 flex-col bg-base-200">
+        <header className="navbar sticky top-0 z-30 min-h-[56px] flex-wrap justify-between gap-2 border-b border-base-300 bg-base-100 px-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               aria-label="Open navigation menu"
               onClick={() => setDrawerOpen(true)}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-border bg-surface text-ink hover:bg-surface-muted lg:hidden"
+              className="btn btn-square btn-ghost lg:hidden"
             >
-              <Menu className="h-5 w-5" />
+              <Menu className="size-5" />
             </button>
 
             {restaurantOptions.length > 0 ? (
@@ -373,7 +329,7 @@ export const AdminLayout: React.FC = () => {
                   aria-label="Active restaurant"
                   value={selectedRestaurantId ?? ''}
                   onChange={(e) => setSelectedRestaurantId(e.target.value || null)}
-                  className="h-9 max-w-[165px] truncate rounded-control border border-border bg-canvas px-2 text-xs font-medium text-ink sm:max-w-[200px]"
+                  className="select select-sm w-auto truncate max-w-[165px] sm:max-w-[220px]"
                 >
                   {restaurantOptions.map((r) => (
                     <option key={r.id} value={r.id}>
@@ -386,7 +342,7 @@ export const AdminLayout: React.FC = () => {
                     aria-label="Active branch"
                     value={selectedBranchId ?? ''}
                     onChange={(e) => setSelectedBranchId(e.target.value || null)}
-                    className="h-9 max-w-[140px] truncate rounded-control border border-border bg-canvas px-2 text-xs font-medium text-ink sm:max-w-[180px]"
+                    className="select select-sm w-auto truncate max-w-[140px] sm:max-w-[200px]"
                   >
                     {branchOptions.map((b) => (
                       <option key={b.id} value={b.id}>
@@ -399,28 +355,29 @@ export const AdminLayout: React.FC = () => {
             ) : null}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1">
+            <ThemePicker />
+
             <NavLink
               to="/notifications"
               aria-label="Notifications"
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-control border border-border bg-surface text-ink-muted hover:bg-surface-muted hover:text-ink"
+              className="btn btn-square btn-ghost"
             >
-              <Bell className="h-4 w-4" />
-              {(notifData?.unreadCount ?? 0) > 0 ? (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-white tabular-nums">
-                  {notifData!.unreadCount}
-                </span>
-              ) : null}
+              <span className="indicator">
+                <Bell className="size-5" />
+                {(notifData?.unreadCount ?? 0) > 0 ? (
+                  <span className="badge indicator-item badge-primary badge-xs tabular-nums">
+                    {notifData!.unreadCount}
+                  </span>
+                ) : null}
+              </span>
             </NavLink>
 
-            <NavLink
-              to="/profile"
-              className="flex min-h-[40px] items-center gap-2 rounded-control border border-border bg-surface px-2.5 py-1 text-xs hover:bg-surface-muted"
-            >
-              <span className="hidden max-w-[120px] truncate font-medium text-ink sm:inline">
+            <NavLink to="/profile" className="btn btn-ghost gap-2 px-2">
+              <span className="hidden max-w-[120px] truncate font-medium sm:inline">
                 {me?.user.fullName}
               </span>
-              <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase text-accent">
+              <span className="badge badge-primary badge-sm">
                 {isSuperAdmin
                   ? 'Super Admin'
                   : me?.assignments[0]?.roleCode.replace('_', ' ') ?? 'User'}
@@ -429,62 +386,95 @@ export const AdminLayout: React.FC = () => {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1280px] flex-1 p-3 pb-20 sm:p-5 lg:p-6 lg:pb-8">
+        <main className="mx-auto w-full max-w-[1280px] flex-1 p-3 pb-24 sm:p-5 sm:pb-24 lg:p-6 lg:pb-8">
           <Outlet />
         </main>
 
         {/* Compact Mobile Bottom Quick Nav (max 4 items, avoids crowding) */}
         <nav
           aria-label="Quick navigation"
-          className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-border bg-surface px-2 py-1 lg:hidden"
+          className="dock dock-sm z-30 border-t border-base-300 bg-base-100 lg:hidden"
         >
-          <NavLink
-            to="/dashboard"
-            className={({ isActive }) =>
-              `flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-2 text-[11px] font-medium ${
-                isActive ? 'text-accent' : 'text-ink-muted'
-              }`
-            }
-          >
-            <LayoutDashboard className="h-4 w-4" />
-            <span>Home</span>
+          <NavLink to="/dashboard" className={dockLinkClass}>
+            <LayoutDashboard className="size-4" />
+            <span className="dock-label">Home</span>
           </NavLink>
           {selectedRestaurantId ? (
-            <NavLink
-              to="/branches"
-              className={({ isActive }) =>
-                `flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-2 text-[11px] font-medium ${
-                  isActive ? 'text-accent' : 'text-ink-muted'
-                }`
-              }
-            >
-              <GitBranch className="h-4 w-4" />
-              <span>Branches</span>
+            <NavLink to="/branches" className={dockLinkClass}>
+              <GitBranch className="size-4" />
+              <span className="dock-label">Branches</span>
             </NavLink>
           ) : null}
-          <NavLink
-            to="/notifications"
-            className={({ isActive }) =>
-              `flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-2 text-[11px] font-medium ${
-                isActive ? 'text-accent' : 'text-ink-muted'
-              }`
-            }
-          >
-            <Bell className="h-4 w-4" />
-            <span>Alerts</span>
+          <NavLink to="/notifications" className={dockLinkClass}>
+            <Bell className="size-4" />
+            <span className="dock-label">Alerts</span>
           </NavLink>
-          <NavLink
-            to="/profile"
-            className={({ isActive }) =>
-              `flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-2 text-[11px] font-medium ${
-                isActive ? 'text-accent' : 'text-ink-muted'
-              }`
-            }
-          >
-            <ShieldAlert className="h-4 w-4" />
-            <span>Security</span>
+          <NavLink to="/profile" className={dockLinkClass}>
+            <ShieldAlert className="size-4" />
+            <span className="dock-label">Security</span>
           </NavLink>
         </nav>
+      </div>
+
+      {/* Sidebar: always visible on desktop, slides in as a dialog on mobile */}
+      <div
+        className="drawer-side z-40"
+        {...(drawerOpen
+          ? { role: 'dialog', 'aria-modal': true, 'aria-label': 'Navigation menu' }
+          : {})}
+      >
+        <div className="drawer-overlay" aria-hidden="true" onClick={closeDrawer} />
+        <aside className="flex h-full w-64 max-w-[85vw] flex-col border-r border-base-300 bg-base-100">
+          <div className="flex h-14 items-center gap-2.5 border-b border-base-300 px-4">
+            <div className="avatar avatar-placeholder">
+              <div className="w-8 rounded-field bg-primary text-primary-content">
+                <span className="text-sm font-bold">R</span>
+              </div>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-semibold">Restora</div>
+              <div className="truncate text-xs text-base-content/70">
+                {isSuperAdmin ? 'Platform Super Admin' : 'Operations Console'}
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-label="Close navigation menu"
+              onClick={closeDrawer}
+              className="btn btn-square btn-ghost btn-sm lg:hidden"
+            >
+              <X className="size-5" />
+            </button>
+          </div>
+          <nav className="min-h-0 flex-1 overflow-y-auto" aria-label="Main navigation">
+            <ul className="menu w-full gap-0.5 p-3">
+              {visibleNav.map((item) => (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    onClick={closeDrawer}
+                    className={({ isActive }) =>
+                      `min-h-[40px] gap-2.5 font-medium ${isActive ? 'menu-active' : ''}`
+                    }
+                  >
+                    {item.icon}
+                    <span className="truncate">{item.label}</span>
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="border-t border-base-300 p-3">
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="btn btn-ghost w-full justify-start gap-2.5"
+            >
+              <LogOut className="size-4" />
+              <span>Sign out</span>
+            </button>
+          </div>
+        </aside>
       </div>
     </div>
   );

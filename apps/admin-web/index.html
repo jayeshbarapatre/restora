@@ -1,11 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Restora Admin — Multi-Restaurant Operations Console</title>
+    <script>
+      // Apply the saved daisyUI theme before first paint to avoid a flash.
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem('restora_theme') || 'dark';
+      } catch {}
+    </script>
   </head>
-  <body class="bg-canvas text-ink antialiased selection:bg-accent-soft selection:text-accent">
+  <body class="bg-base-200 text-base-content antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
