@@ -103,6 +103,7 @@ export function createPublicOrderingRouter(
         name: restaurant.name,
         slug: restaurant.slug,
         code: restaurant.code,
+        logoUrl: restaurant.logoUrl,
         currencyCode: restaurant.currency,
         timezone: restaurant.timezone,
         activeBranchesCount: restaurant.branches.length,

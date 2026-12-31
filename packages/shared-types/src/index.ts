@@ -638,6 +638,7 @@ export interface PublicRestaurantInfo {
   name: string;
   slug: string;
   code: string;
+  logoUrl: string | null;
   currencyCode: string;
   timezone: string;
   activeBranchesCount: number;

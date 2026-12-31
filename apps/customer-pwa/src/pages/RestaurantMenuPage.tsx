@@ -106,20 +106,29 @@ function RestaurantMenuInner({ restaurantSlug }: { restaurantSlug: string }) {
       <header className="border-b border-base-300 bg-base-100 px-4 pb-6 pt-6">
         <div className="mx-auto max-w-3xl">
           <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="badge badge-primary h-auto gap-1.5 py-1 text-xs font-medium">
-                <Sparkles className="h-3.5 w-3.5" />
-                Direct Online Ordering · Zero Commission
+            <div className="flex items-start gap-3.5">
+              {restaurant.logoUrl && (
+                <img
+                  src={restaurant.logoUrl}
+                  alt={`${restaurant.name} logo`}
+                  className="h-14 w-14 shrink-0 rounded-2xl border border-base-300 bg-base-200 object-cover shadow-sm sm:h-16 sm:w-16"
+                />
+              )}
+              <div>
+                <div className="badge badge-primary h-auto gap-1.5 py-1 text-xs font-medium">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Direct Online Ordering · Zero Commission
+                </div>
+                <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight sm:text-3xl">
+                  {restaurant.name}
+                </h1>
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-base-content/70 sm:text-sm">
+                  <MapPin className="h-4 w-4 shrink-0" />
+                  {restaurant.activeBranchesCount} active{' '}
+                  {restaurant.activeBranchesCount === 1 ? 'branch' : 'branches'} accepting
+                  online orders
+                </p>
               </div>
-              <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
-                {restaurant.name}
-              </h1>
-              <p className="mt-1 flex items-center gap-1.5 text-xs text-base-content/70 sm:text-sm">
-                <MapPin className="h-4 w-4 shrink-0" />
-                {restaurant.activeBranchesCount} active{' '}
-                {restaurant.activeBranchesCount === 1 ? 'branch' : 'branches'} accepting
-                online orders
-              </p>
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
