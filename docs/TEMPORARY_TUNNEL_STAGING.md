@@ -3,16 +3,17 @@
 > **Note:** Quick Tunnel URLs are temporary and change whenever `cloudflared` restarts. Keep the daemon running during mobile testing. PostgreSQL (`127.0.0.1:5433`) remains strictly private on loopback.
 
 ## 1. Active Staging HTTPS URLs
-- **Admin Panel (`localhost:5173`):** `https://amplifier-strength-clicking-literary.trycloudflare.com`
-- **Customer PWA (`localhost:5174`):** `https://thursday-word-threaded-compatibility.trycloudflare.com`
-  - Direct restaurant link: `https://thursday-word-threaded-compatibility.trycloudflare.com/prabhu-egg-center`
-- **Backend API (`localhost:4000`):** `https://priority-sip-exclusively-crystal.trycloudflare.com`
-  - Healthcheck: `https://priority-sip-exclusively-crystal.trycloudflare.com/api/v1/health`
+- **Admin Panel (`localhost:5173`):** `https://framed-developments-sticky-claims.trycloudflare.com`
+- **Customer PWA (Cloudflare Pages):** `https://restora-1qp.pages.dev`
+  - Prabhu Egg Center: `https://restora-1qp.pages.dev/restora/prabhu-egg-center`
+  - Sapna's Kitchen: `https://restora-1qp.pages.dev/restora/sapnas-kitchen`
+- **Backend API (`localhost:4000`):** `https://madonna-innovative-warning-during.trycloudflare.com`
+  - Healthcheck: `https://madonna-innovative-warning-during.trycloudflare.com/api/v1/health`
 
 ## 2. Android APK Connection
 In the Restora Android app (`app-release.apk`), tap **Configure Staging / LAN Server URL** on the login screen and enter:
 ```text
-https://priority-sip-exclusively-crystal.trycloudflare.com/api/v1
+https://madonna-innovative-warning-during.trycloudflare.com/api/v1
 ```
 
 ## 3. Startup & CORS Instructions (If Tunnels Restart)

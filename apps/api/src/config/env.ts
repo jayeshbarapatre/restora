@@ -35,7 +35,11 @@ const envSchema = z.object({
 export type AppEnv = z.infer<typeof envSchema>;
 
 export function parseEnv(rawEnv: NodeJS.ProcessEnv = process.env): AppEnv {
-  const parsed = envSchema.safeParse(rawEnv);
+  const normalizedEnv = {
+    ...rawEnv,
+    API_PORT: rawEnv.API_PORT ?? rawEnv.PORT,
+  };
+  const parsed = envSchema.safeParse(normalizedEnv);
   if (!parsed.success) {
     const details = parsed.error.issues
       .map((i) => `${i.path.join('.')}: ${i.message}`)
