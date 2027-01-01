@@ -134,19 +134,55 @@ export function OrderTrackingPage() {
             </span>
           </div>
 
-          {/* Horizontal Progress */}
-          <ul className="steps steps-horizontal mt-3 w-full">
-            {steps.map((step, idx) => (
-              <li
-                key={step.status}
-                className={`step text-[10px] leading-tight sm:text-xs ${idx <= activeStepIdx ? 'step-primary' : ''}`}
-                aria-current={idx === activeStepIdx ? 'step' : undefined}
-              >
-                <span className="sm:hidden">{step.shortLabel}</span>
-                <span className="hidden sm:inline">{step.label}</span>
-              </li>
-            ))}
-          </ul>
+          {/* Compact Horizontal Progress (fits 320px+ with zero clipping) */}
+          <div className="mt-3 grid w-full grid-cols-6 gap-1" role="list" aria-label="Order progress">
+            {steps.map((step, idx) => {
+              const isDoneOrActive = idx <= activeStepIdx;
+              const isCurrent = idx === activeStepIdx;
+              return (
+                <div
+                  key={step.status}
+                  role="listitem"
+                  aria-current={isCurrent ? 'step' : undefined}
+                  className="relative flex flex-col items-center text-center"
+                >
+                  {idx > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className={`absolute left-0 top-3 h-0.5 w-1/2 -translate-y-1/2 ${
+                        isDoneOrActive ? 'bg-primary' : 'bg-base-300'
+                      }`}
+                    />
+                  )}
+                  {idx < steps.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className={`absolute right-0 top-3 h-0.5 w-1/2 -translate-y-1/2 ${
+                        idx < activeStepIdx ? 'bg-primary' : 'bg-base-300'
+                      }`}
+                    />
+                  )}
+                  <span
+                    className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${
+                      isDoneOrActive
+                        ? 'bg-primary text-primary-content'
+                        : 'bg-base-300 text-base-content/70'
+                    }`}
+                  >
+                    {idx + 1}
+                  </span>
+                  <span
+                    className={`mt-1 text-[10px] leading-tight sm:text-xs ${
+                      isCurrent ? 'font-bold text-primary' : 'text-base-content/75'
+                    }`}
+                  >
+                    <span className="sm:hidden">{step.shortLabel}</span>
+                    <span className="hidden sm:inline">{step.label}</span>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </section>
 
         {/* UPI Payment Card — Visible Without Scrolling */}
