@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, Compass, Edit2, Map as MapIcon, MapPin, Plus, Power } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { LocationMapPicker } from '../components/LocationMapPicker';
 import {
   AlertBanner,
@@ -692,6 +693,26 @@ export const BranchesPage: React.FC = () => {
               }
             />
           </div>
+
+          {formState.upiVpa.trim() && (
+            <div className="flex items-center gap-4 rounded-lg border border-base-300 bg-base-200/60 p-3">
+              <div className="shrink-0 rounded-md bg-white p-2">
+                <QRCodeSVG
+                  value={`upi://pay?pa=${encodeURIComponent(formState.upiVpa.trim())}&pn=${encodeURIComponent(formState.upiPayeeName.trim() || formState.name || 'Restora')}&cu=INR`}
+                  size={84}
+                />
+              </div>
+              <div className="min-w-0 text-xs">
+                <p className="font-semibold text-base-content">Live UPI Scanner Preview</p>
+                <p className="mt-0.5 truncate text-base-content/70">
+                  UPI ID: {formState.upiVpa.trim()}
+                </p>
+                <p className="mt-1 text-[11px] text-base-content/65">
+                  Customer checkout QR codes update automatically from this UPI ID &amp; Payee Name.
+                </p>
+              </div>
+            </div>
+          )}
 
           <div className="flex justify-end gap-2 pt-2">
             <Button
