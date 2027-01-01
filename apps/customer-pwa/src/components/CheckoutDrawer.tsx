@@ -8,12 +8,14 @@ import type {
 import {
   CheckCircle2,
   Compass,
+  Map as MapIcon,
   MapPin,
   ShieldCheck,
   Store,
   Truck,
   X,
 } from 'lucide-react';
+import { LocationMapPicker } from './LocationMapPicker';
 import { fetchDeliveryQuote, fetchPublicMenu, placePublicOrder } from '../lib/api';
 import { useCart, type CartItem } from '../lib/cart';
 
@@ -68,6 +70,7 @@ export function CheckoutDrawer({
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
   const [gpsPinned, setGpsPinned] = useState(false);
+  const [showMap, setShowMap] = useState(false);
   const [notes, setNotes] = useState('');
   const [isAdvanceOrder, setIsAdvanceOrder] = useState(false);
   const [scheduledForLocal, setScheduledForLocal] = useState('');
@@ -562,6 +565,14 @@ export function CheckoutDrawer({
                   )}
                   <button
                     type="button"
+                    onClick={() => setShowMap((v) => !v)}
+                    className="btn btn-ghost btn-xs"
+                  >
+                    <MapIcon className="h-3.5 w-3.5" />
+                    {showMap ? 'Hide Map' : 'Pick on Map'}
+                  </button>
+                  <button
+                    type="button"
                     onClick={handleUseCurrentLocation}
                     className="btn btn-ghost btn-xs"
                   >
@@ -570,6 +581,28 @@ export function CheckoutDrawer({
                   </button>
                 </div>
               </div>
+
+              {showMap && (
+                <LocationMapPicker
+                  latitude={
+                    Number.isFinite(Number(latitude)) && latitude !== ''
+                      ? Number(latitude)
+                      : Number(restaurant.branches[0]?.latitude ?? 23.0225)
+                  }
+                  longitude={
+                    Number.isFinite(Number(longitude)) && longitude !== ''
+                      ? Number(longitude)
+                      : Number(restaurant.branches[0]?.longitude ?? 72.5714)
+                  }
+                  onSelectLocation={(lat, lon) => {
+                    setLatitude(String(lat));
+                    setLongitude(String(lon));
+                    setGpsPinned(true);
+                    void reverseGeocodeCoords(lat, lon);
+                    void runDeliveryQuote(lat, lon);
+                  }}
+                />
+              )}
 
               <input
                 type="text"
