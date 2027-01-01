@@ -119,8 +119,6 @@ export function CheckoutDrawer({
     staleTime: 0,
   });
 
-  if (!open) return null;
-
   const branchCart =
     orderBranchId && branchMenuQuery.data
       ? priceCartForBranch(items, branchMenuQuery.data)
@@ -294,6 +292,8 @@ export function CheckoutDrawer({
     }, 700);
     return () => clearTimeout(timer);
   }, [open, orderType, gpsPinned, quote, quoteLoading, addressLine1, city, postalCode]);
+
+  if (!open) return null;
 
   const deliveryFee = orderType === 'DELIVERY' && quote?.eligible && quote.selectedBranch
     ? Number(quote.selectedBranch.deliveryFeeAmount)
