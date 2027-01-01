@@ -247,14 +247,14 @@ export function CheckoutDrawer({
     );
   };
 
-  const handleCheckDeliveryQuote = async () => {
+  const handleCheckDeliveryQuote = async (): Promise<boolean> => {
     let lat = Number(latitude);
     let lon = Number(longitude);
 
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || latitude === '' || longitude === '') {
       if (city.trim().length < 2 && postalCode.trim().length < 4) {
-        setQuoteError('Please enter your address, city, and PIN code—or tap Use GPS.');
-        return;
+        setQuoteError('Please enter your address, city, and PIN code—or tap Use Live GPS.');
+        return false;
       }
       setQuoteLoading(true);
       setQuoteError(null);
@@ -262,9 +262,9 @@ export function CheckoutDrawer({
       if (!coords) {
         setQuoteLoading(false);
         setQuoteError(
-          'Could not locate this address automatically. Please tap "Use GPS" or enter a clearer area name and PIN code.'
+          'Could not locate this address automatically. Please tap "Use Live GPS" or "Pick on Map".'
         );
-        return;
+        return false;
       }
       lat = coords.lat;
       lon = coords.lon;
@@ -273,7 +273,27 @@ export function CheckoutDrawer({
     }
 
     await runDeliveryQuote(lat, lon);
+    return true;
   };
+
+  useEffect(() => {
+    if (
+      !open ||
+      orderType !== 'DELIVERY' ||
+      gpsPinned ||
+      quote ||
+      quoteLoading ||
+      addressLine1.trim().length < 4 ||
+      city.trim().length < 2 ||
+      postalCode.trim().length < 6
+    ) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      void handleCheckDeliveryQuote();
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [open, orderType, gpsPinned, quote, quoteLoading, addressLine1, city, postalCode]);
 
   const deliveryFee = orderType === 'DELIVERY' && quote?.eligible && quote.selectedBranch
     ? Number(quote.selectedBranch.deliveryFeeAmount)
@@ -315,7 +335,10 @@ export function CheckoutDrawer({
 
     if (orderType === 'DELIVERY') {
       if (!quote?.eligible || !quote.selectedBranch) {
-        setSubmitError('Please calculate an eligible delivery quote first.');
+        const quoted = await handleCheckDeliveryQuote();
+        if (quoted) {
+          setSubmitError('Delivery fee calculated—review the total above and tap Place Order to confirm.');
+        }
         return;
       }
     }
