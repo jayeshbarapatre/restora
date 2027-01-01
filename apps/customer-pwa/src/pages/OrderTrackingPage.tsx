@@ -12,13 +12,13 @@ import {
 } from 'lucide-react';
 import { fetchOrderTracking, submitUpiClaim } from '../lib/api';
 
-const ORDER_STEPS: Array<{ status: OrderStatus; label: string }> = [
-  { status: 'NEW', label: 'Order Received' },
-  { status: 'ACCEPTED', label: 'Accepted' },
-  { status: 'PREPARING', label: 'Preparing' },
-  { status: 'READY', label: 'Ready' },
-  { status: 'DISPATCHED', label: 'Dispatched' },
-  { status: 'COMPLETED', label: 'Completed' },
+const ORDER_STEPS: Array<{ status: OrderStatus; label: string; shortLabel: string }> = [
+  { status: 'NEW', label: 'Order Received', shortLabel: 'New' },
+  { status: 'ACCEPTED', label: 'Accepted', shortLabel: 'Accept' },
+  { status: 'PREPARING', label: 'Preparing', shortLabel: 'Prep' },
+  { status: 'READY', label: 'Ready', shortLabel: 'Ready' },
+  { status: 'DISPATCHED', label: 'Dispatched', shortLabel: 'Sent' },
+  { status: 'COMPLETED', label: 'Completed', shortLabel: 'Done' },
 ];
 
 export function OrderTrackingPage() {
@@ -94,8 +94,8 @@ export function OrderTrackingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-base-200 px-4 py-6">
-      <div className="mx-auto max-w-xl space-y-5">
+    <div className="min-h-screen bg-base-200 px-3 py-4 sm:px-4 sm:py-6">
+      <div className="mx-auto max-w-xl space-y-3 sm:space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             to={`/${restaurantSlug}`}
@@ -109,17 +109,17 @@ export function OrderTrackingPage() {
           </span>
         </div>
 
-        {/* Status Card */}
-        <section className="card card-border border-base-300 bg-base-100 p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-base-content/70">
+        {/* Status Card — Compact Horizontal Progress */}
+        <section className="card card-border border-base-300 bg-base-100 p-3.5 sm:p-5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-base-content/70">
                 Fulfillment Branch
               </p>
-              <h1 className="mt-0.5 text-lg font-bold text-base-content">
+              <h1 className="mt-0.5 truncate text-base font-bold text-base-content sm:text-lg">
                 {order.branchName} ({order.branchCity})
               </h1>
-              <p className="mt-1 text-xs text-base-content/70">
+              <p className="mt-0.5 text-xs text-base-content/70">
                 {order.orderType === 'DELIVERY' ? 'Home Delivery' : 'Self Pickup'} ·{' '}
                 {order.customerName}
               </p>
@@ -129,29 +129,32 @@ export function OrderTrackingPage() {
                 </p>
               )}
             </div>
-            <span className="badge badge-primary font-semibold">
+            <span className="badge badge-primary shrink-0 font-semibold">
               {order.status}
             </span>
           </div>
 
-          {/* Progress */}
-          <ul className="steps steps-vertical mt-4 w-full sm:steps-horizontal">
+          {/* Horizontal Progress */}
+          <ul className="steps steps-horizontal mt-3 w-full">
             {steps.map((step, idx) => (
               <li
                 key={step.status}
-                className={`step text-sm sm:text-xs ${idx <= activeStepIdx ? 'step-primary' : ''}`}
+                className={`step text-[10px] leading-tight sm:text-xs ${idx <= activeStepIdx ? 'step-primary' : ''}`}
                 aria-current={idx === activeStepIdx ? 'step' : undefined}
               >
-                {step.label}
+                <span className="sm:hidden">{step.shortLabel}</span>
+                <span className="hidden sm:inline">{step.label}</span>
               </li>
             ))}
           </ul>
         </section>
 
-        {/* UPI Payment Card */}
-        <section className="card card-border border-base-300 bg-base-100 p-5">
+        {/* UPI Payment Card — Visible Without Scrolling */}
+        <section className="card card-border border-base-300 bg-base-100 p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-base-content">UPI Payment</h2>
+            <h2 className="text-sm font-bold text-base-content sm:text-base">
+              UPI Payment & Scanner
+            </h2>
             <span
               className={`badge gap-1 text-xs font-semibold ${
                 order.paymentStatus === 'VERIFIED'
@@ -175,47 +178,47 @@ export function OrderTrackingPage() {
               Payment verified by {order.branchName}. Thank you!
             </p>
           ) : (
-            <div className="mt-4 space-y-4">
+            <div className="mt-3 space-y-3">
               {order.upiPayment && (
-                <div className="flex flex-col items-center gap-3 rounded-box border border-base-300 bg-base-200 p-4 sm:flex-row sm:items-start">
-                  <div className="rounded-field bg-white p-2.5">
-                    <QRCodeSVG value={order.upiPayment.intentUri} size={136} />
+                <div className="flex flex-row items-center gap-3 rounded-box border border-base-300 bg-base-200 p-3 sm:items-start sm:p-4">
+                  <div className="shrink-0 rounded-field bg-white p-2">
+                    <QRCodeSVG value={order.upiPayment.intentUri} size={112} />
                   </div>
-                  <div className="flex-1 space-y-2 text-center sm:text-left">
-                    <p className="text-xs text-base-content/70">
-                      Payable to <strong>{order.upiPayment.payeeName}</strong>
+                  <div className="min-w-0 flex-1 space-y-1.5 text-left">
+                    <p className="truncate text-xs text-base-content/70">
+                      Pay to <strong>{order.upiPayment.payeeName}</strong>
                     </p>
-                    <p className="text-xs text-base-content">
-                      UPI ID: {order.upiPayment.upiId}
+                    <p className="truncate text-xs text-base-content">
+                      UPI: {order.upiPayment.upiId}
                     </p>
-                    <p className="tabular-nums text-xl font-extrabold text-base-content">
+                    <p className="tabular-nums text-xl font-extrabold leading-none text-base-content">
                       ₹{order.upiPayment.amount}
                     </p>
-                    <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
+                    <div className="flex flex-wrap gap-1.5 pt-1">
                       <a
                         href={order.upiPayment.appLinks?.gpay ?? order.upiPayment.intentUri}
-                        className="btn btn-soft btn-sm min-h-[40px]"
+                        className="btn btn-soft btn-xs min-h-[34px] sm:btn-sm"
                       >
-                        Google Pay
+                        GPay
                       </a>
                       <a
                         href={order.upiPayment.appLinks?.phonepe ?? order.upiPayment.intentUri}
-                        className="btn btn-soft btn-sm min-h-[40px]"
+                        className="btn btn-soft btn-xs min-h-[34px] sm:btn-sm"
                       >
                         PhonePe
                       </a>
                       <a
                         href={order.upiPayment.appLinks?.paytm ?? order.upiPayment.intentUri}
-                        className="btn btn-soft btn-sm min-h-[40px]"
+                        className="btn btn-soft btn-xs min-h-[34px] sm:btn-sm"
                       >
                         Paytm
                       </a>
                       <a
                         href={order.upiPayment.intentUri}
-                        className="btn btn-primary btn-sm min-h-[40px]"
+                        className="btn btn-primary btn-xs min-h-[34px] sm:btn-sm"
                       >
-                        Pay via UPI App
-                        <ExternalLink className="h-3.5 w-3.5" />
+                        Pay UPI
+                        <ExternalLink className="h-3 w-3" />
                       </a>
                     </div>
                   </div>
