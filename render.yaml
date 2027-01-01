@@ -14,6 +14,7 @@ services:
       pnpm --filter @restora/api build
     startCommand: >-
       pnpm --filter @restora/api prisma:deploy &&
+      pnpm --filter @restora/api prisma:seed &&
       pnpm --filter @restora/api prisma:seed:demo &&
       pnpm --filter @restora/api start
     envVars:
