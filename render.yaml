@@ -7,13 +7,14 @@ services:
     healthCheckPath: /api/v1/health
     buildCommand: >-
       corepack enable &&
-      pnpm install --frozen-lockfile &&
+      pnpm install --frozen-lockfile --prod=false &&
       pnpm --filter @restora/shared-types build &&
       pnpm --filter @restora/shared-validation build &&
       pnpm --filter @restora/api prisma:generate &&
       pnpm --filter @restora/api build
     startCommand: >-
       pnpm --filter @restora/api prisma:deploy &&
+      pnpm --filter @restora/api prisma:seed:demo &&
       pnpm --filter @restora/api start
     envVars:
       - key: NODE_ENV

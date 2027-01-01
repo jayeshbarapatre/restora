@@ -1,0 +1,403 @@
+[
+  {
+    "slug": "prabhu-egg-center",
+    "name": "Prabhu Egg Center Pune",
+    "logoUrl": null,
+    "currency": "INR",
+    "timezone": "Asia/Kolkata",
+    "branches": [
+      {
+        "slug": "dhruv",
+        "name": "Dhruv",
+        "addressLine1": "101 Main Road",
+        "city": "Pune",
+        "state": "MH",
+        "postalCode": "411001",
+        "latitude": 23.0301,
+        "longitude": 72.5601,
+        "deliveryRadiusKm": null,
+        "deliveryMinFee": null,
+        "deliveryRatePerKm": null,
+        "upiVpa": "dhruv.pec@upi",
+        "upiPayeeName": "Prabhu Egg Center"
+      },
+      {
+        "slug": "test-branch-two",
+        "name": "Test Branch Two",
+        "addressLine1": "2 Sample Road",
+        "city": "Ahmedabad",
+        "state": "Gujarat",
+        "postalCode": "380054",
+        "latitude": 23.05,
+        "longitude": 72.52,
+        "deliveryRadiusKm": null,
+        "deliveryMinFee": null,
+        "deliveryRatePerKm": null,
+        "upiVpa": "do-not-pay.sample@invalid",
+        "upiPayeeName": "SAMPLE ONLY - DO NOT PAY"
+      },
+      {
+        "slug": "nitin",
+        "name": "Nitin",
+        "addressLine1": "1 Dummy Test Road",
+        "city": "Ahmedabad",
+        "state": "Gujarat",
+        "postalCode": "380001",
+        "latitude": 23.07,
+        "longitude": 72.55,
+        "deliveryRadiusKm": null,
+        "deliveryMinFee": null,
+        "deliveryRatePerKm": null,
+        "upiVpa": "do-not-pay.nitin@invalid",
+        "upiPayeeName": "SAMPLE ONLY - DO NOT PAY"
+      },
+      {
+        "slug": "dad",
+        "name": "Dad",
+        "addressLine1": "2 Dummy Test Road",
+        "city": "Ahmedabad",
+        "state": "Gujarat",
+        "postalCode": "380001",
+        "latitude": 23,
+        "longitude": 72.6,
+        "deliveryRadiusKm": null,
+        "deliveryMinFee": null,
+        "deliveryRatePerKm": null,
+        "upiVpa": "do-not-pay.dad@invalid",
+        "upiPayeeName": "SAMPLE ONLY - DO NOT PAY"
+      }
+    ],
+    "menuItems": [
+      {
+        "name": "Masala Chai",
+        "categoryName": "Beverages",
+        "description": "Hot spiced milk tea",
+        "imageUrl": null,
+        "sellingPrice": 20,
+        "foodType": "VEG"
+      },
+      {
+        "name": "Mineral Water 1L",
+        "categoryName": "Beverages",
+        "description": "Sealed bottle",
+        "imageUrl": null,
+        "sellingPrice": 20.5,
+        "foodType": "VEG"
+      },
+      {
+        "name": "Sweet Lassi",
+        "categoryName": "Beverages",
+        "description": "Chilled sweet yoghurt drink",
+        "imageUrl": null,
+        "sellingPrice": 60,
+        "foodType": "VEG"
+      },
+      {
+        "name": "Egg Cheese Roll",
+        "categoryName": "Egg Rolls",
+        "description": "Double egg roll with melted cheese",
+        "imageUrl": null,
+        "sellingPrice": 140,
+        "foodType": "EGG"
+      },
+      {
+        "name": "Single Egg Roll",
+        "categoryName": "Egg Rolls",
+        "description": "One-egg roll with onion and green chutney",
+        "imageUrl": null,
+        "sellingPrice": 70,
+        "foodType": "EGG"
+      },
+      {
+        "name": "Special Egg Roll",
+        "categoryName": "Egg Rolls",
+        "description": "Double egg masala roll with butter",
+        "imageUrl": null,
+        "sellingPrice": 120,
+        "foodType": "EGG"
+      },
+      {
+        "name": "Boiled Eggs (2 pcs)",
+        "categoryName": "Egg Specials",
+        "description": "Two boiled eggs with salt and pepper",
+        "imageUrl": null,
+        "sellingPrice": 40,
+        "foodType": "EGG"
+      },
+      {
+        "name": "Egg Bhurji",
+        "categoryName": "Egg Specials",
+        "description": "Spiced scrambled eggs, served with pav",
+        "imageUrl": null,
+        "sellingPrice": 100,
+        "foodType": "EGG"
+      },
+      {
+        "name": "Egg Curry",
+        "categoryName": "Egg Specials",
+        "description": "Two eggs in onion-tomato gravy",
+        "imageUrl": null,
+        "sellingPrice": 150,
+        "foodType": "EGG"
+      },
+      {
+        "name": "Chicken Roll",
+        "categoryName": "Non-Veg",
+        "description": "Paratha roll with spiced chicken",
+        "imageUrl": null,
+        "sellingPrice": 160,
+        "foodType": "NON_VEG"
+      },
+      {
+        "name": "Bread Omelette",
+        "categoryName": "Omelettes",
+        "description": "Omelette with two slices of buttered bread",
+        "imageUrl": null,
+        "sellingPrice": 90,
+        "foodType": "EGG"
+      },
+      {
+        "name": "Cheese Omelette",
+        "categoryName": "Omelettes",
+        "description": "Fluffy omelette filled with cheese",
+        "imageUrl": null,
+        "sellingPrice": 110,
+        "foodType": "EGG"
+      },
+      {
+        "name": "Masala Omelette",
+        "categoryName": "Omelettes",
+        "description": "Two eggs with onion, tomato and green chilli",
+        "imageUrl": null,
+        "sellingPrice": 80,
+        "foodType": "EGG"
+      },
+      {
+        "name": "Chicken Biryani",
+        "categoryName": "Rice",
+        "description": "Layered basmati rice with spiced chicken",
+        "imageUrl": null,
+        "sellingPrice": 220,
+        "foodType": "NON_VEG"
+      },
+      {
+        "name": "Egg Fried Rice",
+        "categoryName": "Rice",
+        "description": "Wok-tossed rice with egg and vegetables",
+        "imageUrl": null,
+        "sellingPrice": 160,
+        "foodType": "EGG"
+      },
+      {
+        "name": "Veg Fried Rice",
+        "categoryName": "Rice",
+        "description": "Wok-tossed rice with fresh vegetables",
+        "imageUrl": null,
+        "sellingPrice": 130,
+        "foodType": "VEG"
+      },
+      {
+        "name": "Paneer Roll",
+        "categoryName": "Veg Snacks",
+        "description": "Paratha roll with grilled paneer",
+        "imageUrl": null,
+        "sellingPrice": 130,
+        "foodType": "VEG"
+      }
+    ]
+  },
+  {
+    "slug": "sapnas-kitchen",
+    "name": "Sapna's Kitchen",
+    "logoUrl": "/logos/sapnas-kitchen.svg",
+    "currency": "INR",
+    "timezone": "Asia/Kolkata",
+    "branches": [
+      {
+        "slug": "maninagar-east",
+        "name": "Maninagar East",
+        "addressLine1": "A-32, Shivshakti Society, Opp. Ishwarkrupa Flat",
+        "city": "Ahmedabad",
+        "state": "Gujarat",
+        "postalCode": "380008",
+        "latitude": 22.992177,
+        "longitude": 72.624767,
+        "deliveryRadiusKm": null,
+        "deliveryMinFee": null,
+        "deliveryRatePerKm": null,
+        "upiVpa": "8866121829@ybl",
+        "upiPayeeName": "Sapna's Kitchen"
+      }
+    ],
+    "menuItems": [
+      {
+        "name": "Boneless Chicken Curry 500gm",
+        "categoryName": "Chicken",
+        "description": "500gm raw boneless chicken",
+        "imageUrl": "/menu-photos/sapna-boneless-chicken-curry-500gm.jpg",
+        "sellingPrice": 485,
+        "foodType": "NON_VEG"
+      },
+      {
+        "name": "Chicken Boneless 1kg",
+        "categoryName": "Chicken",
+        "description": "1kg row chicken",
+        "imageUrl": "/menu-photos/sapna-chicken-boneless-1kg.jpg",
+        "sellingPrice": 970,
+        "foodType": "NON_VEG"
+      },
+      {
+        "name": "Chicken Curry 1kg",
+        "categoryName": "Chicken",
+        "description": "1kg row chicken",
+        "imageUrl": "/menu-photos/sapna-chicken-curry-1kg.jpg",
+        "sellingPrice": 840,
+        "foodType": "NON_VEG"
+      },
+      {
+        "name": "Chicken Curry 250gm",
+        "categoryName": "Chicken",
+        "description": null,
+        "imageUrl": "/menu-photos/sapna-chicken-curry-250gm.jpg",
+        "sellingPrice": 210,
+        "foodType": "NON_VEG"
+      },
+      {
+        "name": "Chicken Curry 500gm",
+        "categoryName": "Chicken",
+        "description": "500 gm raw chicken + approx. 300 gm gravy",
+        "imageUrl": "/menu-photos/sapna-chicken-curry-500gm.jpg",
+        "sellingPrice": 420,
+        "foodType": "NON_VEG"
+      },
+      {
+        "name": "Chicken Dry 500gm",
+        "categoryName": "Chicken",
+        "description": "500 gm raw chicken",
+        "imageUrl": "/menu-photos/sapna-chicken-dry-500gm.jpg",
+        "sellingPrice": 420,
+        "foodType": "NON_VEG"
+      },
+      {
+        "name": "Chicken Kalegi 500gm",
+        "categoryName": "Chicken",
+        "description": "500gm Raw kalegi",
+        "imageUrl": "/menu-photos/sapna-chicken-kalegi-500gm.jpg",
+        "sellingPrice": 350,
+        "foodType": "NON_VEG"
+      },
+      {
+        "name": "Chicken Leg 1kg",
+        "categoryName": "Chicken",
+        "description": "Chicken Leg 1kg raw",
+        "imageUrl": "/menu-photos/sapna-chicken-leg-1kg.jpg",
+        "sellingPrice": 960,
+        "foodType": "NON_VEG"
+      },
+      {
+        "name": "Chicken Leg 500gm",
+        "categoryName": "Chicken",
+        "description": "Chicken Leg 500gm",
+        "imageUrl": "/menu-photos/sapna-chicken-leg-500gm.jpg",
+        "sellingPrice": 480,
+        "foodType": "NON_VEG"
+      },
+      {
+        "name": "Chicken Masala 250gm",
+        "categoryName": "Chicken",
+        "description": null,
+        "imageUrl": "/menu-photos/sapna-chicken-masala-250gm.jpg",
+        "sellingPrice": 210,
+        "foodType": "NON_VEG"
+      },
+      {
+        "name": "Chicken Thali 1 person",
+        "categoryName": "Chicken",
+        "description": "250gm raw chicken, 3 Roti, 300gm rice",
+        "imageUrl": "/menu-photos/sapna-chicken-thali-1-person.jpg",
+        "sellingPrice": 300,
+        "foodType": "NON_VEG"
+      },
+      {
+        "name": "Chicken Wings 500gm",
+        "categoryName": "Chicken",
+        "description": "Chicken Wings 500gm",
+        "imageUrl": "/menu-photos/sapna-chicken-wings-500gm.jpg",
+        "sellingPrice": 480,
+        "foodType": "NON_VEG"
+      },
+      {
+        "name": "Egg Curry",
+        "categoryName": "Egg",
+        "description": "Egg Curry 2 Egg",
+        "imageUrl": "/menu-photos/sapna-egg-curry.jpg",
+        "sellingPrice": 120,
+        "foodType": "NON_VEG"
+      },
+      {
+        "name": "Egg Rice 700gm",
+        "categoryName": "Egg",
+        "description": null,
+        "imageUrl": "/menu-photos/sapna-egg-rice-700gm.jpg",
+        "sellingPrice": 150,
+        "foodType": "NON_VEG"
+      },
+      {
+        "name": "Mutton Curry 1kg",
+        "categoryName": "Mutton",
+        "description": null,
+        "imageUrl": "/menu-photos/sapna-mutton-curry-1kg.jpg",
+        "sellingPrice": 1680,
+        "foodType": "NON_VEG"
+      },
+      {
+        "name": "Mutton Curry 500gm",
+        "categoryName": "Mutton",
+        "description": null,
+        "imageUrl": "/menu-photos/sapna-mutton-curry-500gm.jpg",
+        "sellingPrice": 840,
+        "foodType": "NON_VEG"
+      },
+      {
+        "name": "Rice 400gm",
+        "categoryName": "Rice",
+        "description": null,
+        "imageUrl": "/menu-photos/sapna-rice-400gm.jpg",
+        "sellingPrice": 50,
+        "foodType": "VEG"
+      },
+      {
+        "name": "Roti Fulka",
+        "categoryName": "Roti",
+        "description": null,
+        "imageUrl": "/menu-photos/sapna-roti-fulka.jpg",
+        "sellingPrice": 12,
+        "foodType": "VEG"
+      },
+      {
+        "name": "Bajra No Rotlo",
+        "categoryName": "Rotlo",
+        "description": null,
+        "imageUrl": "/menu-photos/sapna-bajra-no-rotlo.jpg",
+        "sellingPrice": 30,
+        "foodType": "NON_VEG"
+      },
+      {
+        "name": "Makai No Rotlo",
+        "categoryName": "Rotlo",
+        "description": null,
+        "imageUrl": "/menu-photos/sapna-makai-no-rotlo.jpg",
+        "sellingPrice": 30,
+        "foodType": "NON_VEG"
+      },
+      {
+        "name": "Chicken Dry / Masala 500gm",
+        "categoryName": "Starters",
+        "description": "500 gm raw chicken",
+        "imageUrl": "/menu-photos/sapna-chicken-dry-masala-500gm.jpg",
+        "sellingPrice": 420,
+        "foodType": "NON_VEG"
+      }
+    ]
+  }
+]
