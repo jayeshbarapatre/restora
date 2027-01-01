@@ -103,35 +103,16 @@ function RestaurantMenuInner({ restaurantSlug }: { restaurantSlug: string }) {
   return (
     <div className="min-h-screen bg-base-200 pb-28">
       {/* Editorial Restaurant Hero */}
-      <header className="border-b border-base-300 bg-base-100 px-4 pb-6 pt-6">
+      <header className="border-b border-base-300 bg-base-100 px-4 pb-5 pt-4 sm:pb-6 sm:pt-6">
         <div className="mx-auto max-w-3xl">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-3.5">
-              {restaurant.logoUrl && (
-                <img
-                  src={restaurant.logoUrl}
-                  alt={`${restaurant.name} logo`}
-                  className="h-14 w-14 shrink-0 rounded-2xl border border-base-300 bg-base-200 object-cover shadow-sm sm:h-16 sm:w-16"
-                />
-              )}
-              <div>
-                <div className="badge badge-primary h-auto gap-1.5 py-1 text-xs font-medium">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Direct Online Ordering · Zero Commission
-                </div>
-                <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight sm:text-3xl">
-                  {restaurant.name}
-                </h1>
-                <p className="mt-1 flex items-center gap-1.5 text-xs text-base-content/70 sm:text-sm">
-                  <MapPin className="h-4 w-4 shrink-0" />
-                  {restaurant.activeBranchesCount} active{' '}
-                  {restaurant.activeBranchesCount === 1 ? 'branch' : 'branches'} accepting
-                  online orders
-                </p>
-              </div>
+          {/* Top Utility Row: Badge + Actions */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="badge badge-primary h-auto gap-1.5 whitespace-nowrap px-2.5 py-1 text-[11px] font-medium sm:text-xs">
+              <Sparkles className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+              <span>Direct Ordering · Zero Commission</span>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="ml-auto flex shrink-0 items-center gap-1.5">
               <ThemePicker />
               {installPrompt && (
                 <button
@@ -146,6 +127,30 @@ function RestaurantMenuInner({ restaurantSlug }: { restaurantSlug: string }) {
                   Install App
                 </button>
               )}
+            </div>
+          </div>
+
+          {/* Restaurant Identity Row (Full Width) */}
+          <div className="mt-3.5 flex items-center gap-3.5 sm:mt-4 sm:gap-4">
+            {restaurant.logoUrl && (
+              <img
+                src={restaurant.logoUrl}
+                alt={`${restaurant.name} logo`}
+                className="h-14 w-14 shrink-0 rounded-2xl border border-base-300 bg-base-200 object-cover shadow-sm sm:h-16 sm:w-16"
+              />
+            )}
+            <div className="min-w-0 flex-1">
+              <h1 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
+                {restaurant.name}
+              </h1>
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-base-content/70 sm:text-sm">
+                <MapPin className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                <span>
+                  {restaurant.activeBranchesCount} active{' '}
+                  {restaurant.activeBranchesCount === 1 ? 'branch' : 'branches'} accepting
+                  online orders
+                </span>
+              </p>
             </div>
           </div>
 
