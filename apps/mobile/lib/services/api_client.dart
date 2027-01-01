@@ -17,7 +17,7 @@ class ApiException implements Exception {
 class RestoraMobileClient {
   static const String defaultBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://127.0.0.1:4000/api/v1',
+    defaultValue: 'https://restora-api-ogbm.onrender.com/api/v1',
   );
 
   static const _kBaseUrlPref = 'restora_api_base_url';
@@ -389,5 +389,32 @@ class RestoraMobileClient {
         'orderCount': 1,
       },
     );
+  }
+
+  Future<Map<String, dynamic>> updateBranch(
+    String restaurantId,
+    String branchId,
+    Map<String, dynamic> payload,
+  ) async {
+    final res = await request('PATCH', '/restaurants/$restaurantId/branches/$branchId', body: payload);
+    return (res['data'] as Map<String, dynamic>?) ?? {};
+  }
+
+  Future<Map<String, double>?> geocodeAddress(String query) async {
+    final uri = Uri.parse(
+      'https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${Uri.encodeComponent(query)}',
+    );
+    final res = await http.get(uri, headers: {'User-Agent': 'RestoraMobile/1.0'});
+    if (res.statusCode != 200) return null;
+    final list = jsonDecode(res.body);
+    if (list is List && list.isNotEmpty) {
+      final first = list.first as Map<String, dynamic>;
+      final lat = double.tryParse('${first['lat']}');
+      final lon = double.tryParse('${first['lon']}');
+      if (lat != null && lon != null) {
+        return {'lat': lat, 'lon': lon};
+      }
+    }
+    return null;
   }
 }

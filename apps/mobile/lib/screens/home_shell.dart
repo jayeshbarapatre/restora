@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../services/api_client.dart';
 
 class HomeShell extends StatefulWidget {
@@ -302,6 +303,7 @@ class _HomeShellState extends State<HomeShell> {
           NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Orders'),
           NavigationDestination(icon: Icon(Icons.restaurant), label: 'Kitchen'),
           NavigationDestination(icon: Icon(Icons.local_shipping), label: 'Dispatch'),
+          NavigationDestination(icon: Icon(Icons.store_mall_directory), label: 'Branch'),
         ],
       ),
     );
@@ -315,8 +317,10 @@ class _HomeShellState extends State<HomeShell> {
         return _buildOrders();
       case 2:
         return _buildKitchen();
-      default:
+      case 3:
         return _buildDispatch();
+      default:
+        return _buildBranchSettings();
     }
   }
 
@@ -556,6 +560,277 @@ class _HomeShellState extends State<HomeShell> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildBranchSettings() {
+    if (_restaurantId == null || _branchId == null) {
+      return const Center(child: Text('Select a branch first.'));
+    }
+    final branch = _branches.cast<Map<String, dynamic>?>().firstWhere(
+          (b) => b?['id'] == _branchId,
+          orElse: () => null,
+        );
+    if (branch == null) {
+      return const Center(child: Text('Branch details not found.'));
+    }
+
+    final canEdit = widget.client.isSuperAdmin ||
+        widget.client.hasPermission(
+          'branch:create_manage',
+          restaurantId: _restaurantId,
+          branchId: _branchId,
+        );
+
+    final upiVpa = '${branch['upiVpa'] ?? ''}';
+    final upiPayee = '${branch['upiPayeeName'] ?? branch['name'] ?? 'Restora'}';
+    final qrData = upiVpa.trim().isNotEmpty
+        ? 'upi://pay?pa=${Uri.encodeComponent(upiVpa.trim())}&pn=${Uri.encodeComponent(upiPayee.trim())}&cu=INR'
+        : '';
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${branch['name']} — UPI & Scanner',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 10),
+                if (qrData.isNotEmpty)
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: QrImageView(data: qrData, size: 88),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('UPI ID: $upiVpa'),
+                            const SizedBox(height: 4),
+                            Text('Payee: $upiPayee'),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Customer checkout QR updates automatically from this UPI ID.',
+                              style: TextStyle(fontSize: 12, color: Colors.black54),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  const Text('No UPI ID configured yet.'),
+                const SizedBox(height: 12),
+                Text('Address: ${branch['addressLine1'] ?? ''}'),
+                if ('${branch['addressLine2'] ?? ''}'.isNotEmpty)
+                  Text('${branch['addressLine2']}'),
+                Text('${branch['city'] ?? ''}, ${branch['state'] ?? ''} ${branch['postalCode'] ?? ''}'),
+                Text('Phone: ${branch['phone'] ?? ''}'),
+                Text('Coordinates: ${branch['latitude']}, ${branch['longitude']}'),
+                const SizedBox(height: 14),
+                if (canEdit)
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      icon: const Icon(Icons.edit),
+                      label: const Text('Edit UPI, Scanner & Location'),
+                      onPressed: () => _openEditBranchDialog(branch),
+                    ),
+                  )
+                else
+                  const Text(
+                    'Only Branch Owners or authorized managers can edit branch UPI & location.',
+                    style: TextStyle(fontSize: 12, color: Colors.black54),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _openEditBranchDialog(Map<String, dynamic> branch) async {
+    final upiCtrl = TextEditingController(text: '${branch['upiVpa'] ?? ''}');
+    final payeeCtrl = TextEditingController(text: '${branch['upiPayeeName'] ?? ''}');
+    final addr1Ctrl = TextEditingController(text: '${branch['addressLine1'] ?? ''}');
+    final addr2Ctrl = TextEditingController(text: '${branch['addressLine2'] ?? ''}');
+    final cityCtrl = TextEditingController(text: '${branch['city'] ?? ''}');
+    final stateCtrl = TextEditingController(text: '${branch['state'] ?? ''}');
+    final pinCtrl = TextEditingController(text: '${branch['postalCode'] ?? ''}');
+    final phoneCtrl = TextEditingController(text: '${branch['phone'] ?? ''}');
+    final latCtrl = TextEditingController(text: '${branch['latitude'] ?? ''}');
+    final lonCtrl = TextEditingController(text: '${branch['longitude'] ?? ''}');
+    bool saving = false;
+    bool locating = false;
+    String? dialogErr;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          title: Text('Edit ${branch['name']}'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (dialogErr != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(dialogErr!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+                  ),
+                TextField(
+                  controller: upiCtrl,
+                  decoration: const InputDecoration(labelText: 'Branch UPI ID (VPA)'),
+                ),
+                TextField(
+                  controller: payeeCtrl,
+                  decoration: const InputDecoration(labelText: 'UPI Payee Name'),
+                ),
+                TextField(
+                  controller: addr1Ctrl,
+                  decoration: const InputDecoration(labelText: 'Address Line 1'),
+                ),
+                TextField(
+                  controller: addr2Ctrl,
+                  decoration: const InputDecoration(labelText: 'Address Line 2 / Landmark'),
+                ),
+                TextField(
+                  controller: cityCtrl,
+                  decoration: const InputDecoration(labelText: 'City'),
+                ),
+                TextField(
+                  controller: stateCtrl,
+                  decoration: const InputDecoration(labelText: 'State'),
+                ),
+                TextField(
+                  controller: pinCtrl,
+                  decoration: const InputDecoration(labelText: 'PIN Code'),
+                ),
+                TextField(
+                  controller: phoneCtrl,
+                  decoration: const InputDecoration(labelText: 'Branch Phone'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: locating
+                      ? null
+                      : () async {
+                          setDlgState(() {
+                            locating = true;
+                            dialogErr = null;
+                          });
+                          final q = [
+                            addr1Ctrl.text.trim(),
+                            cityCtrl.text.trim(),
+                            stateCtrl.text.trim(),
+                            pinCtrl.text.trim(),
+                            'India',
+                          ].where((s) => s.isNotEmpty).join(', ');
+                          var coords = await widget.client.geocodeAddress(q);
+                          coords ??= await widget.client.geocodeAddress(
+                            '${cityCtrl.text.trim()}, ${pinCtrl.text.trim()}, India',
+                          );
+                          setDlgState(() {
+                            locating = false;
+                            if (coords != null) {
+                              latCtrl.text = coords['lat']!.toStringAsFixed(6);
+                              lonCtrl.text = coords['lon']!.toStringAsFixed(6);
+                            } else {
+                              dialogErr = 'Could not locate address on OpenStreetMap.';
+                            }
+                          });
+                        },
+                  icon: const Icon(Icons.location_searching),
+                  label: Text(locating ? 'Finding...' : 'Find Location from Address'),
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: latCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(labelText: 'Latitude'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: lonCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(labelText: 'Longitude'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      final lat = double.tryParse(latCtrl.text.trim());
+                      final lon = double.tryParse(lonCtrl.text.trim());
+                      if (lat == null || lon == null) {
+                        setDlgState(() => dialogErr = 'Enter valid latitude and longitude.');
+                        return;
+                      }
+                      setDlgState(() {
+                        saving = true;
+                        dialogErr = null;
+                      });
+                      try {
+                        await widget.client.updateBranch(_restaurantId!, _branchId!, {
+                          'addressLine1': addr1Ctrl.text.trim(),
+                          'addressLine2': addr2Ctrl.text.trim().isEmpty ? null : addr2Ctrl.text.trim(),
+                          'city': cityCtrl.text.trim(),
+                          'state': stateCtrl.text.trim(),
+                          'postalCode': pinCtrl.text.trim(),
+                          'phone': phoneCtrl.text.trim(),
+                          'latitude': lat,
+                          'longitude': lon,
+                          'upiVpa': upiCtrl.text.trim().isEmpty ? null : upiCtrl.text.trim(),
+                          'upiPayeeName': payeeCtrl.text.trim().isEmpty ? null : payeeCtrl.text.trim(),
+                        });
+                        if (ctx.mounted) Navigator.of(ctx).pop();
+                        _branches = await widget.client.getBranches(_restaurantId!);
+                        if (mounted) {
+                          setState(() {});
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Branch UPI & location updated.')),
+                          );
+                        }
+                      } catch (e) {
+                        setDlgState(() {
+                          saving = false;
+                          dialogErr = e.toString();
+                        });
+                      }
+                    },
+              child: Text(saving ? 'Saving...' : 'Save'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
