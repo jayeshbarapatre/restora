@@ -136,7 +136,7 @@ function RestaurantMenuInner({ restaurantSlug }: { restaurantSlug: string }) {
               <img
                 src={restaurant.logoUrl}
                 alt={`${restaurant.name} logo`}
-                className="h-10 w-10 shrink-0 rounded-xl border border-base-300 bg-base-200 object-cover shadow-sm sm:h-12 sm:w-12"
+                className="h-8 w-8 shrink-0 rounded-lg border border-base-300 bg-base-200 object-cover shadow-sm sm:h-10 sm:w-10"
               />
             )}
             <div className="min-w-0 flex-1">
