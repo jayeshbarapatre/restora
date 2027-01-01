@@ -56,12 +56,18 @@ export function CheckoutDrawer({
 
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [orderingForSomeoneElse, setOrderingForSomeoneElse] = useState(false);
+  const [recipientName, setRecipientName] = useState('');
+  const [recipientPhone, setRecipientPhone] = useState('');
   const [addressLine1, setAddressLine1] = useState('');
+  const [addressLine2, setAddressLine2] = useState('');
+  const [landmark, setLandmark] = useState('');
   const [city, setCity] = useState(restaurant.branches[0]?.city ?? '');
   const [stateName, setStateName] = useState(restaurant.branches[0]?.state ?? 'Gujarat');
   const [postalCode, setPostalCode] = useState('');
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
+  const [gpsPinned, setGpsPinned] = useState(false);
   const [notes, setNotes] = useState('');
   const [isAdvanceOrder, setIsAdvanceOrder] = useState(false);
   const [scheduledForLocal, setScheduledForLocal] = useState('');
@@ -177,6 +183,41 @@ export function CheckoutDrawer({
     }
   };
 
+  const reverseGeocodeCoords = async (lat: number, lon: number) => {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${encodeURIComponent(String(lat))}&lon=${encodeURIComponent(String(lon))}`,
+        { headers: { Accept: 'application/json' } }
+      );
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        address?: {
+          house_number?: string;
+          road?: string;
+          neighbourhood?: string;
+          suburb?: string;
+          city?: string;
+          town?: string;
+          village?: string;
+          state?: string;
+          postcode?: string;
+        };
+      };
+      const a = data.address;
+      if (!a) return;
+      const streetParts = [a.house_number, a.road, a.neighbourhood || a.suburb].filter(Boolean);
+      if (!addressLine1.trim() && streetParts.length > 0) {
+        setAddressLine1(streetParts.join(', '));
+      }
+      const detectedCity = a.city || a.town || a.village;
+      if (detectedCity) setCity(detectedCity);
+      if (a.state) setStateName(a.state);
+      if (a.postcode) setPostalCode(a.postcode);
+    } catch {
+      // keep existing manual address fields if reverse lookup fails
+    }
+  };
+
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
       setQuoteError('Geolocation is not supported by this browser.');
@@ -190,12 +231,14 @@ export function CheckoutDrawer({
         const lon = Number(pos.coords.longitude.toFixed(6));
         setLatitude(String(lat));
         setLongitude(String(lon));
+        setGpsPinned(true);
+        void reverseGeocodeCoords(lat, lon);
         void runDeliveryQuote(lat, lon);
       },
       () => {
         setQuoteLoading(false);
         setQuoteError(
-          'Unable to read GPS location. Please enter your street, city, and PIN code above.'
+          'Unable to read GPS location. Please enter your street, city, and PIN code below.'
         );
       }
     );
@@ -249,15 +292,19 @@ export function CheckoutDrawer({
         ? 'Please enter your full name.'
         : !/^\+?[0-9]{10,15}$/.test(customerPhone.trim())
           ? 'Please enter a valid phone number: at least 10 digits, without spaces.'
-          : orderType === 'PICKUP'
-            ? null
-            : addressLine1.trim().length < 4
-              ? 'Please enter your full address, such as house number and street.'
-              : city.trim().length < 2
-                ? 'Please enter your city.'
-                : postalCode.trim().length < 4
-                  ? 'Please enter a valid PIN code.'
-                  : null;
+          : orderingForSomeoneElse && recipientName.trim().length < 2
+            ? "Please enter the recipient's full name."
+            : orderingForSomeoneElse && !/^\+?[0-9]{10,15}$/.test(recipientPhone.trim())
+              ? 'Please enter a valid 10-digit recipient phone number.'
+              : orderType === 'PICKUP'
+                ? null
+                : addressLine1.trim().length < 4
+                  ? 'Please enter the full address (house/flat number and street).'
+                  : city.trim().length < 2
+                    ? 'Please enter the city.'
+                    : postalCode.trim().length < 4
+                      ? 'Please enter a valid PIN code.'
+                      : null;
     if (fieldError) {
       setSubmitError(fieldError);
       return;
@@ -288,6 +335,15 @@ export function CheckoutDrawer({
         return;
       }
 
+      const combinedNotes = [
+        orderingForSomeoneElse
+          ? `Order for someone else — Recipient: ${recipientName.trim()} (${recipientPhone.trim()})`
+          : '',
+        notes.trim(),
+      ]
+        .filter(Boolean)
+        .join(' | ');
+
       const created = await placePublicOrder(restaurant.slug, idempotencyKey, {
         orderType,
         paymentMethod: 'UPI',
@@ -301,6 +357,8 @@ export function CheckoutDrawer({
           orderType === 'DELIVERY'
             ? {
                 addressLine1: addressLine1.trim(),
+                addressLine2: addressLine2.trim() || undefined,
+                landmark: landmark.trim() || undefined,
                 city: city.trim(),
                 state: stateName.trim() || 'Gujarat',
                 postalCode: postalCode.trim(),
@@ -308,7 +366,7 @@ export function CheckoutDrawer({
                 longitude: Number(longitude),
               }
             : undefined,
-        notes: notes.trim() || undefined,
+        notes: combinedNotes || undefined,
         scheduledFor:
           isAdvanceOrder && scheduledForLocal
             ? new Date(scheduledForLocal).toISOString()
@@ -396,12 +454,12 @@ export function CheckoutDrawer({
           {/* Customer Contact */}
           <div className="space-y-3">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-base-content/70">
-              Customer Details
+              Your Contact Details
             </h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block">
                 <span className="mb-1 block text-xs font-medium text-base-content">
-                  Full Name *
+                  Your Name *
                 </span>
                 <input
                   type="text"
@@ -414,7 +472,7 @@ export function CheckoutDrawer({
               </label>
               <label className="block">
                 <span className="mb-1 block text-xs font-medium text-base-content">
-                  Phone Number *
+                  Your Phone *
                 </span>
                 <input
                   type="tel"
@@ -426,23 +484,91 @@ export function CheckoutDrawer({
                 />
               </label>
             </div>
+
+            {orderType === 'DELIVERY' && (
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-base-300 bg-base-200/70 px-3 py-2 text-xs font-medium">
+                <input
+                  type="checkbox"
+                  checked={orderingForSomeoneElse}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setOrderingForSomeoneElse(checked);
+                    if (checked && gpsPinned) {
+                      setGpsPinned(false);
+                      setLatitude('');
+                      setLongitude('');
+                      setQuote(null);
+                    }
+                  }}
+                  className="checkbox checkbox-primary checkbox-sm"
+                />
+                <span>Ordering for someone else? (Enter their name, phone & address)</span>
+              </label>
+            )}
+
+            {orderType === 'DELIVERY' && orderingForSomeoneElse && (
+              <div className="grid grid-cols-1 gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className="mb-1 block text-xs font-medium text-base-content">
+                    Recipient Name *
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    value={recipientName}
+                    onChange={(e) => setRecipientName(e.target.value)}
+                    placeholder="Who will receive the order?"
+                    className="input w-full"
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-xs font-medium text-base-content">
+                    Recipient Phone *
+                  </span>
+                  <input
+                    type="tel"
+                    required
+                    value={recipientPhone}
+                    onChange={(e) => setRecipientPhone(e.target.value)}
+                    placeholder="Recipient 10-digit mobile"
+                    className="input w-full"
+                  />
+                </label>
+              </div>
+            )}
           </div>
 
           {/* Address or Pickup Branch */}
           {orderType === 'DELIVERY' ? (
             <div className="space-y-3 rounded-box border border-base-300 bg-base-200 p-3.5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-base-content/70">
-                  Delivery Address & Location
+                  {orderingForSomeoneElse ? "Recipient's Delivery Address" : 'Delivery Address'}
                 </h3>
-                <button
-                  type="button"
-                  onClick={handleUseCurrentLocation}
-                  className="btn btn-ghost btn-xs"
-                >
-                  <Compass className="h-3.5 w-3.5" />
-                  Use GPS
-                </button>
+                <div className="flex items-center gap-1.5">
+                  {gpsPinned && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGpsPinned(false);
+                        setLatitude('');
+                        setLongitude('');
+                        setQuote(null);
+                      }}
+                      className="badge badge-success badge-sm cursor-pointer gap-1"
+                    >
+                      GPS Pinned ×
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleUseCurrentLocation}
+                    className="btn btn-ghost btn-xs"
+                  >
+                    <Compass className="h-3.5 w-3.5" />
+                    Use Live GPS
+                  </button>
+                </div>
               </div>
 
               <input
@@ -451,26 +577,62 @@ export function CheckoutDrawer({
                 value={addressLine1}
                 onChange={(e) => {
                   setAddressLine1(e.target.value);
-                  setLatitude('');
-                  setLongitude('');
-                  setQuote(null);
+                  if (!gpsPinned) {
+                    setLatitude('');
+                    setLongitude('');
+                    setQuote(null);
+                  }
                 }}
-                placeholder="House / Flat, Street, Landmark"
+                placeholder="House / Flat No., Building, Street"
                 className="input w-full"
               />
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <input
+                  type="text"
+                  value={addressLine2}
+                  onChange={(e) => setAddressLine2(e.target.value)}
+                  placeholder="Floor / Society / Area (optional)"
+                  className="input w-full"
+                />
+                <input
+                  type="text"
+                  value={landmark}
+                  onChange={(e) => setLandmark(e.target.value)}
+                  placeholder="Nearby Landmark (optional)"
+                  className="input w-full"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 <input
                   type="text"
                   required
                   value={city}
                   onChange={(e) => {
                     setCity(e.target.value);
-                    setLatitude('');
-                    setLongitude('');
-                    setQuote(null);
+                    if (!gpsPinned) {
+                      setLatitude('');
+                      setLongitude('');
+                      setQuote(null);
+                    }
                   }}
                   placeholder="City"
+                  className="input w-full"
+                />
+                <input
+                  type="text"
+                  required
+                  value={stateName}
+                  onChange={(e) => {
+                    setStateName(e.target.value);
+                    if (!gpsPinned) {
+                      setLatitude('');
+                      setLongitude('');
+                      setQuote(null);
+                    }
+                  }}
+                  placeholder="State"
                   className="input w-full"
                 />
                 <input
@@ -479,12 +641,14 @@ export function CheckoutDrawer({
                   value={postalCode}
                   onChange={(e) => {
                     setPostalCode(e.target.value);
-                    setLatitude('');
-                    setLongitude('');
-                    setQuote(null);
+                    if (!gpsPinned) {
+                      setLatitude('');
+                      setLongitude('');
+                      setQuote(null);
+                    }
                   }}
                   placeholder="PIN Code"
-                  className="input w-full"
+                  className="input col-span-2 w-full sm:col-span-1"
                 />
               </div>
 
