@@ -138,16 +138,15 @@ export function placePublicOrder(
   );
 }
 
-export function submitUpiClaim(
+export function confirmUpiPayment(
   restaurantSlug: string,
-  trackingToken: string,
-  utrReference: string
+  trackingToken: string
 ): Promise<UpiClaimPayload> {
   return apiRequest<UpiClaimPayload>(
     `/api/v1/public/r/${encodeURIComponent(restaurantSlug)}/orders/${encodeURIComponent(trackingToken)}/upi-claim`,
     {
       method: 'POST',
-      body: JSON.stringify({ utrReference }),
+      body: JSON.stringify({}),
     }
   );
 }

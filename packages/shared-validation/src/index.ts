@@ -485,12 +485,14 @@ export const placeOnlineOrderSchema = z.object({
 });
 
 export const upiClaimSchema = z.object({
+  /** Customers no longer type a UTR; still accepted from older open pages. */
   utrReference: z
     .string()
     .trim()
     .min(6, 'UTR / UPI reference must be at least 6 characters')
     .max(40, 'UTR / UPI reference must be at most 40 characters')
-    .regex(/^[A-Za-z0-9_-]+$/, 'UTR reference must be alphanumeric'),
+    .regex(/^[A-Za-z0-9_-]+$/, 'UTR reference must be alphanumeric')
+    .optional(),
   customerPhone: z
     .string()
     .trim()

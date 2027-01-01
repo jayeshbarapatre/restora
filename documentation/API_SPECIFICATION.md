@@ -126,7 +126,7 @@
 - `GET /api/v1/public/r/:restaurantSlug/menu` — Active categories, items, modifiers, and branch-effective availability/prices.
 - `POST /api/v1/public/r/:restaurantSlug/delivery-quote` — Accepts customer `(latitude, longitude)`; queries OSRM across active branches; selects nearest active branch within 50 km; returns `branchId`, `roadDistanceMeters`, `deliveryFeeAmount`, and active `deliveryRuleSnapshot`.
 - `POST /api/v1/public/r/:restaurantSlug/orders` — Requires `X-Idempotency-Key`; validates branch/menu/delivery fee server-side; creates `ONLINE` order (`UPI` only); returns `orderNumber`, `trackingToken`, and prefilled UPI intent + QR payload.
-- `POST /api/v1/public/r/:restaurantSlug/orders/:trackingToken/upi-claim` — Customer optionally submits UTR / transaction reference (`status -> CUSTOMER_CLAIMED`, **never** `VERIFIED`).
+- `POST /api/v1/public/r/:restaurantSlug/orders/:trackingToken/upi-claim` — Customer confirms they have paid; `utrReference` is optional (`status -> CUSTOMER_CLAIMED`, **never** `VERIFIED`).
 - `GET /api/v1/public/r/:restaurantSlug/orders/:trackingToken` — Live read-only order status, branch details, itemized receipt, and payment verification state.
 
 ### 3.5 Branch Orders, Kitchen, Delivery & Payments
@@ -168,7 +168,7 @@
 - `GET /api/v1/public/r/:restaurantSlug/menu?branchId=...` — Public menu with categories, food types, photos, and branch overrides.
 - `POST /api/v1/public/r/:restaurantSlug/delivery-quote` — Nearest active branch selection using OSRM road distance (`503 ROUTING_SERVICE_UNAVAILABLE` if OSRM unreachable; `422 DELIVERY_OUT_OF_RANGE` if beyond `maxRadiusKm`).
 - `POST /api/v1/public/r/:restaurantSlug/orders` — Idempotent (`X-Idempotency-Key`) UPI-only online order creation with server-computed totals and `upi://pay?...` intent URI.
-- `POST /api/v1/public/r/:restaurantSlug/orders/:trackingToken/upi-claim` — Customer UTR submission (`CUSTOMER_CLAIMED`, never auto-`VERIFIED`).
+- `POST /api/v1/public/r/:restaurantSlug/orders/:trackingToken/upi-claim` — Customer "I have paid" confirmation (`CUSTOMER_CLAIMED`, never auto-`VERIFIED`).
 - `GET /api/v1/public/r/:restaurantSlug/orders/:trackingToken` — Live order tracking and UPI payment details.
 
 ### 3.9 Phase 6 Order Management, UPI Verification, Kitchen & Delivery Dispatch (Implemented)

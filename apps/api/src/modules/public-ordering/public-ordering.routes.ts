@@ -892,7 +892,7 @@ export function createPublicOrderingRouter(
     })
   );
 
-  // 5. Submit customer UPI UTR claim (moves to CUSTOMER_CLAIMED, never auto-VERIFIED)
+  // 5. Customer says they have paid (moves to CUSTOMER_CLAIMED, never auto-VERIFIED)
   router.post(
     '/r/:restaurantSlug/orders/:trackingToken/upi-claim',
     validateRequest({
@@ -935,6 +935,28 @@ export function createPublicOrderingRouter(
         );
       }
 
+      const utrReference: string | null = req.body.utrReference ?? null;
+      const claimPayload = (
+        claimed: Pick<
+          typeof order,
+          'id' | 'orderNumber' | 'trackingToken' | 'paymentStatus'
+        >
+      ): UpiClaimPayload => ({
+        orderId: claimed.id,
+        orderNumber: claimed.orderNumber,
+        trackingToken: claimed.trackingToken,
+        paymentStatus: claimed.paymentStatus,
+        transactionStatus: 'CUSTOMER_SUBMITTED',
+        utrReference,
+        verificationNotice: 'Thank you! The branch will confirm your payment shortly.',
+      });
+
+      // A repeated tap must not alert the staff again.
+      if (order.paymentStatus === 'CUSTOMER_CLAIMED' && !utrReference) {
+        sendSuccess(res, 200, claimPayload(order));
+        return;
+      }
+
       const updated = await prisma.$transaction(async (tx) => {
         const latestTx = order.payments[0];
         if (latestTx) {
@@ -972,12 +994,12 @@ export function createPublicOrderingRouter(
           restaurantId: restaurant.id,
           branchId: order.branchId,
           type: 'ORDER_UPI_CLAIMED',
-          title: `UTR Claimed for #${order.orderNumber}`,
-          body: `Customer submitted UTR ${req.body.utrReference}. Manual verification required.`,
+          title: `Check payment for #${order.orderNumber}`,
+          body: `Customer says they paid ₹${formatMoney(order.totalAmount)}${utrReference ? ` (UTR ${utrReference})` : ''}. Confirm it in your bank or UPI app.`,
           metadataJson: {
             orderId: order.id,
             orderNumber: order.orderNumber,
-            utrReference: req.body.utrReference,
+            utrReference,
           },
         });
 
@@ -989,7 +1011,7 @@ export function createPublicOrderingRouter(
           entityId: order.id,
           afterJson: {
             orderNumber: order.orderNumber,
-            utrReference: req.body.utrReference,
+            utrReference,
             paymentStatus: 'CUSTOMER_CLAIMED',
           },
           ipAddress: meta.ipAddress,
@@ -1006,8 +1028,8 @@ export function createPublicOrderingRouter(
         permission: 'payment.upi:verify',
         message: {
           title: 'Check UPI payment',
-          body: `Customer submitted a UTR for #${updated.orderNumber} (₹${formatMoney(updated.totalAmount)}).`,
-          tag: `utr-${updated.id}`,
+          body: `Customer says they paid ₹${formatMoney(updated.totalAmount)} for #${updated.orderNumber}.`,
+          tag: `payment-${updated.id}`,
           data: {
             type: 'ORDER_UPI_CLAIMED',
             orderId: updated.id,
@@ -1016,18 +1038,7 @@ export function createPublicOrderingRouter(
         },
       });
 
-      const payload: UpiClaimPayload = {
-        orderId: updated.id,
-        orderNumber: updated.orderNumber,
-        trackingToken: updated.trackingToken,
-        paymentStatus: updated.paymentStatus,
-        transactionStatus: 'CUSTOMER_SUBMITTED',
-        utrReference: req.body.utrReference,
-        verificationNotice:
-          'UTR reference submitted. Payment will be confirmed once verified by branch staff.',
-      };
-
-      sendSuccess(res, 200, payload);
+      sendSuccess(res, 200, claimPayload(updated));
     })
   );
 

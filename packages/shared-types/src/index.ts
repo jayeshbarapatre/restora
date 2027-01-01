@@ -822,7 +822,7 @@ export interface UpiClaimPayload {
   trackingToken: string;
   paymentStatus: OrderPaymentStatus;
   transactionStatus: PaymentTxStatus;
-  utrReference: string;
+  utrReference: string | null;
   verificationNotice: string;
 }
 

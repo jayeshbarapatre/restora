@@ -10,7 +10,7 @@ import {
   ExternalLink,
   ShieldAlert,
 } from 'lucide-react';
-import { fetchOrderTracking, submitUpiClaim } from '../lib/api';
+import { confirmUpiPayment, fetchOrderTracking } from '../lib/api';
 
 const ORDER_STEPS: Array<{ status: OrderStatus; label: string; shortLabel: string }> = [
   { status: 'NEW', label: 'Order Received', shortLabel: 'New' },
@@ -23,9 +23,7 @@ const ORDER_STEPS: Array<{ status: OrderStatus; label: string; shortLabel: strin
 
 export function OrderTrackingPage() {
   const { restaurantSlug = '', trackingToken = '' } = useParams();
-  const [utrInput, setUtrInput] = useState('');
   const [claimSubmitting, setClaimSubmitting] = useState(false);
-  const [claimMessage, setClaimMessage] = useState<string | null>(null);
   const [claimError, setClaimError] = useState<string | null>(null);
 
   const trackingQuery = useQuery({
@@ -70,23 +68,15 @@ export function OrderTrackingPage() {
       : ORDER_STEPS.filter((s) => s.status !== 'DISPATCHED');
   const activeStepIdx = steps.findIndex((s) => s.status === order.status);
 
-  const handleUtrSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handlePaid = async () => {
     setClaimError(null);
-    setClaimMessage(null);
     setClaimSubmitting(true);
     try {
-      const res = await submitUpiClaim(
-        restaurantSlug,
-        trackingToken,
-        utrInput.trim()
-      );
-      setClaimMessage(res.verificationNotice);
-      setUtrInput('');
+      await confirmUpiPayment(restaurantSlug, trackingToken);
       await trackingQuery.refetch();
     } catch (err) {
       setClaimError(
-        err instanceof Error ? err.message : 'Unable to submit UTR reference.'
+        err instanceof Error ? err.message : 'Something went wrong. Please try again.'
       );
     } finally {
       setClaimSubmitting(false);
@@ -261,39 +251,43 @@ export function OrderTrackingPage() {
                 </div>
               )}
 
-              <div className="alert alert-warning alert-soft items-start px-3 py-2.5 text-xs">
-                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-                <span className="text-base-content">
-                  {order.paymentStatus === 'CUSTOMER_CLAIMED'
-                    ? `UTR (${order.latestUtrClaim}) submitted — awaiting manual verification by branch staff.`
-                    : 'After paying via UPI, submit your 12-digit UTR / transaction reference below so branch staff can verify your payment.'}
-                </span>
-              </div>
-
-              <form onSubmit={handleUtrSubmit} className="flex gap-2">
-                <input
-                  type="text"
-                  required
-                  minLength={6}
-                  maxLength={40}
-                  value={utrInput}
-                  onChange={(e) => setUtrInput(e.target.value)}
-                  placeholder="Enter UPI UTR / Reference ID"
-                  className="input min-h-[44px] min-w-0 flex-1"
-                />
-                <button
-                  type="submit"
-                  disabled={claimSubmitting}
-                  className="btn btn-primary min-h-[44px]"
-                >
-                  {claimSubmitting && <span className="loading loading-spinner loading-xs" />}
-                  Submit UTR
-                </button>
-              </form>
-
-              {claimMessage && (
-                <p role="status" className="alert alert-success text-xs">{claimMessage}</p>
+              {order.paymentStatus === 'CUSTOMER_CLAIMED' ? (
+                <p role="status" className="alert alert-success alert-soft text-sm">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <span className="text-base-content">
+                    Thank you! {order.branchName} is confirming your payment.
+                  </span>
+                </p>
+              ) : (
+                <>
+                  {order.paymentStatus === 'FAILED' && (
+                    <p role="alert" className="alert alert-warning alert-soft text-sm">
+                      <ShieldAlert className="h-4 w-4 shrink-0" />
+                      <span className="text-base-content">
+                        {order.branchName} could not find your payment. Please check
+                        your UPI app, then tap the button again or contact the branch.
+                      </span>
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handlePaid}
+                    disabled={claimSubmitting}
+                    className="btn btn-success min-h-[48px] w-full text-base"
+                  >
+                    {claimSubmitting ? (
+                      <span className="loading loading-spinner loading-xs" />
+                    ) : (
+                      <CheckCircle2 className="h-5 w-5" />
+                    )}
+                    I have paid
+                  </button>
+                  <p className="text-center text-xs text-base-content/70">
+                    Pay first, then tap this button.
+                  </p>
+                </>
               )}
+
               {claimError && (
                 <p role="alert" className="alert alert-error text-xs">{claimError}</p>
               )}

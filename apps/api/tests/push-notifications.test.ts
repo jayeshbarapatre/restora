@@ -139,7 +139,7 @@ describe('Push notifications for branch phones', () => {
     menuItemId = item.id;
   });
 
-  it('alerts only phones of the order branch, and only payment verifiers for a UTR', async () => {
+  it('alerts only phones of the order branch, and only payment verifiers when a customer has paid', async () => {
     for (const name of ['owner', 'kitchen', 'outsider']) {
       await registerPhone((await login(name)).accessToken, deviceToken(name));
     }
@@ -162,10 +162,18 @@ describe('Push notifications for branch phones', () => {
     expect((await placeOrder('push-idem-key-0001')).status).toBe(200);
 
     sent = [];
-    const claim = await request(app)
-      .post(`/api/v1/public/r/push-cafe/orders/${order.body.data.trackingToken}/upi-claim`)
-      .send({ utrReference: 'UTR412345678901' });
+    const tapPaid = () =>
+      request(app)
+        .post(`/api/v1/public/r/push-cafe/orders/${order.body.data.trackingToken}/upi-claim`)
+        .send({});
+    const claim = await tapPaid();
     expect(claim.status).toBe(200);
+    expect(claim.body.data.paymentStatus).toBe('CUSTOMER_CLAIMED');
+    expect(claim.body.data.utrReference).toBeNull();
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+
+    // Tapping again succeeds without alerting the staff twice.
+    expect((await tapPaid()).body.data.paymentStatus).toBe('CUSTOMER_CLAIMED');
     await vi.waitFor(() => expect(sent).toHaveLength(1));
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(sentTokens()).toEqual([deviceToken('owner')]);

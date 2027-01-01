@@ -12,8 +12,8 @@
 - **Grants:** Owners can issue view-only non-financial `CrossBranchViewGrant` or explicit `FinancialAccessGrant` from **Financial Grants**.
 
 ## 3. Orders & Manual UPI Verification (`/admin/orders`)
-- Incoming online orders arrive with status `NEW` and payment status `PENDING` (or `CUSTOMER_CLAIMED` once the customer submits a UTR).
-- **Verify UPI Manually:** Click **Verify UPI Payment**, check the UTR in your branch bank/UPI app, and click **Confirm Verified** or **Reject Payment**. Restora never auto-marks UPI orders as paid from customer claims or screenshots.
+- Incoming online orders arrive with status `NEW` and payment status `PENDING` (or `CUSTOMER_CLAIMED` once the customer taps **I have paid**).
+- **Verify UPI Manually:** Click **Verify UPI Payment**, check that the amount arrived in your branch bank/UPI app, and click **Confirm Verified** or **Reject Payment**. Restora never auto-marks UPI orders as paid from customer claims or screenshots.
 - **Order Workflow:** `NEW → ACCEPTED → PREPARING → READY → DISPATCHED → COMPLETED`. Orders cannot be casually deleted or cancelled; use **Record Correction / Refund** for auditable adjustments.
 - **Advance Orders:** Filter by **Advance Orders Only** and click **Check Due Reminders** to trigger branch notifications for upcoming scheduled orders.
 - **WhatsApp:** Click **WhatsApp Customer** to open a prefilled user-initiated WhatsApp message.
@@ -27,4 +27,4 @@
 
 ## 6. Customer Ordering PWA (`/:restaurantSlug`)
 - Customers open `https://your-domain.com/<restaurant-slug>` (e.g., `/prabhu-egg-center`) or scan the restaurant QR code—no app install required.
-- Browse categories, add dishes to cart, choose **Delivery** or **Self Pickup** (plus optional **Advance Order** date/time), enter delivery address to compute road-distance fee from the nearest active branch, and pay via **UPI QR**, **Google Pay**, **PhonePe**, **Paytm**, or generic **UPI App**, then submit UTR and track live order status.
+- Browse categories, add dishes to cart, choose **Delivery** or **Self Pickup** (plus optional **Advance Order** date/time), enter delivery address to compute road-distance fee from the nearest active branch, and pay via **UPI QR**, **Google Pay**, **PhonePe**, **Paytm**, or generic **UPI App**, then tap **I have paid** and track live order status.

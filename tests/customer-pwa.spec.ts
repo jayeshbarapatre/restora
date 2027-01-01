@@ -10,7 +10,7 @@ async function assertNoHorizontalOverflow(page: Page, label: string) {
 }
 
 test.describe('Restora Customer Ordering PWA E2E', () => {
-  test('QR restaurant route -> menu -> cart -> delivery quote -> UPI checkout -> UTR claim & PWA manifest/SW', async ({
+  test('QR restaurant route -> menu -> cart -> delivery quote -> UPI checkout -> I have paid & PWA manifest/SW', async ({
     page,
     request,
   }) => {
@@ -86,15 +86,12 @@ test.describe('Restora Customer Ordering PWA E2E', () => {
     ).toBeVisible();
     await expect(page.getByText('PENDING')).toBeVisible();
 
-    // 6. Submit UTR claim -> CUSTOMER_CLAIMED (never auto-VERIFIED)
-    await page
-      .getByPlaceholder('Enter UPI UTR / Reference ID')
-      .fill('UTR998877665544');
-    await page.getByRole('button', { name: 'Submit UTR' }).click();
+    // 6. Tap "I have paid" -> CUSTOMER_CLAIMED (never auto-VERIFIED)
+    await page.getByRole('button', { name: 'I have paid' }).click();
 
     await expect(page.getByText('CUSTOMER_CLAIMED')).toBeVisible();
     await expect(
-      page.getByText(/awaiting manual verification by branch staff/i)
+      page.getByText(/is confirming your payment/i)
     ).toBeVisible();
 
     await assertNoHorizontalOverflow(page, 'Order Tracking 375px');

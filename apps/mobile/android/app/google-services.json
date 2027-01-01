@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "976006009074",
+    "project_id": "restora-orders-2ffb65",
+    "storage_bucket": "restora-orders-2ffb65.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:976006009074:android:77d15177f4e368aa2e406b",
+        "android_client_info": {
+          "package_name": "com.restora.restora_mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDOFCdEd28e2IsPxEkTmOoSqLAETZkEfeA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
