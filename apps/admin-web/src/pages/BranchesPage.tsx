@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, Edit2, Plus, Power } from 'lucide-react';
+import { Archive, Compass, Edit2, Map as MapIcon, MapPin, Plus, Power } from 'lucide-react';
+import { LocationMapPicker } from '../components/LocationMapPicker';
 import {
   AlertBanner,
   Badge,
@@ -68,6 +69,72 @@ export const BranchesPage: React.FC = () => {
     upiPayeeName: '',
   });
   const [formErr, setFormErr] = useState<string | null>(null);
+  const [showMap, setShowMap] = useState(false);
+  const [locating, setLocating] = useState(false);
+
+  const handleFindFromAddress = async () => {
+    const queries = [
+      [formState.addressLine1, formState.city, formState.state, formState.postalCode, 'India']
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .join(', '),
+      [formState.city, formState.state, formState.postalCode, 'India']
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .join(', '),
+    ];
+    setLocating(true);
+    setFormErr(null);
+    try {
+      for (const q of queries) {
+        if (!q) continue;
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`,
+          { headers: { Accept: 'application/json' } }
+        );
+        if (!res.ok) continue;
+        const rows = (await res.json()) as Array<{ lat?: string; lon?: string }>;
+        if (rows[0]?.lat && rows[0]?.lon) {
+          setFormState((s) => ({
+            ...s,
+            latitude: Number(rows[0].lat).toFixed(6),
+            longitude: Number(rows[0].lon).toFixed(6),
+          }));
+          setShowMap(true);
+          return;
+        }
+      }
+      setFormErr('Could not find coordinates for this address. Try "Pick on Map" or "Use Live GPS".');
+    } catch {
+      setFormErr('Unable to reach OpenStreetMap geocoding right now.');
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  const handleUseGps = () => {
+    if (!navigator.geolocation) {
+      setFormErr('Geolocation is not supported by this browser.');
+      return;
+    }
+    setLocating(true);
+    setFormErr(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setFormState((s) => ({
+          ...s,
+          latitude: pos.coords.latitude.toFixed(6),
+          longitude: pos.coords.longitude.toFixed(6),
+        }));
+        setShowMap(true);
+        setLocating(false);
+      },
+      () => {
+        setLocating(false);
+        setFormErr('Unable to read GPS location. Try "Find from Address" or "Pick on Map".');
+      }
+    );
+  };
 
   const { data: branches, isLoading, error } = useQuery({
     queryKey: ['restaurants', selectedRestaurantId, 'branches', search, statusFilter],
@@ -526,6 +593,58 @@ export const BranchesPage: React.FC = () => {
               }
               required
             />
+          </div>
+
+          <div className="space-y-2 rounded-lg border border-base-300 bg-base-200/60 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-base-content/70">
+                Branch Map Location
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  loading={locating}
+                  icon={<MapPin className="h-3.5 w-3.5" />}
+                  onClick={() => void handleFindFromAddress()}
+                >
+                  Find from Address
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  icon={<Compass className="h-3.5 w-3.5" />}
+                  onClick={handleUseGps}
+                >
+                  Use Live GPS
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  icon={<MapIcon className="h-3.5 w-3.5" />}
+                  onClick={() => setShowMap((v) => !v)}
+                >
+                  {showMap ? 'Hide Map' : 'Pick on Map'}
+                </Button>
+              </div>
+            </div>
+
+            {showMap && (
+              <LocationMapPicker
+                latitude={Number(formState.latitude) || 22.992177}
+                longitude={Number(formState.longitude) || 72.624767}
+                onSelectLocation={(lat, lon) =>
+                  setFormState((s) => ({
+                    ...s,
+                    latitude: String(lat),
+                    longitude: String(lon),
+                  }))
+                }
+              />
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
