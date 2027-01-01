@@ -52,11 +52,6 @@ export function MenuItemCard({
             <span className="text-xs font-medium uppercase tracking-wide text-base-content/70">
               {item.categoryName}
             </span>
-            {item.onlyAtBranchName && (
-              <span className="badge badge-soft badge-primary badge-sm">
-                Only at {item.onlyAtBranchName}
-              </span>
-            )}
           </div>
           <h3 className="text-base font-semibold leading-snug text-base-content">
             {item.name}
