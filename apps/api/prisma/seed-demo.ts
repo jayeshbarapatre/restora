@@ -6,19 +6,21 @@ import { PrismaClient, type FoodType } from '@prisma/client';
 import { seedRbacCatalog } from './seed.js';
 
 interface DemoBranch {
+  code: string;
   slug: string;
   name: string;
   addressLine1: string;
   city: string;
   state: string;
   postalCode: string;
+  phone: string;
   latitude: number;
   longitude: number;
-  deliveryRadiusKm: number;
-  deliveryMinFee: number;
-  deliveryRatePerKm: number;
   upiVpa: string | null;
   upiPayeeName: string | null;
+  perKmRate: number;
+  minimumFee: number;
+  maxRadiusKm: number;
 }
 
 interface DemoMenuItem {
@@ -31,6 +33,7 @@ interface DemoMenuItem {
 }
 
 interface DemoRestaurant {
+  code: string;
   slug: string;
   name: string;
   logoUrl: string | null;
@@ -58,6 +61,7 @@ async function main() {
     for (const r of restaurants) {
       const createdRestaurant = await prisma.restaurant.create({
         data: {
+          code: r.code,
           slug: r.slug,
           name: r.name,
           logoUrl: r.logoUrl,
@@ -67,35 +71,45 @@ async function main() {
         },
       });
 
-      let firstBranchId: string | null = null;
+      const branchIds: string[] = [];
       for (const b of r.branches) {
         const createdBranch = await prisma.branch.create({
           data: {
             restaurantId: createdRestaurant.id,
+            code: b.code,
             slug: b.slug,
             name: b.name,
             addressLine1: b.addressLine1,
             city: b.city,
             state: b.state,
             postalCode: b.postalCode,
+            phone: b.phone,
             latitude: b.latitude,
             longitude: b.longitude,
-            deliveryRadiusKm: b.deliveryRadiusKm,
-            deliveryMinFee: b.deliveryMinFee,
-            deliveryRatePerKm: b.deliveryRatePerKm,
             upiVpa: b.upiVpa,
             upiPayeeName: b.upiPayeeName,
             status: 'ACTIVE',
           },
         });
-        if (!firstBranchId) {
-          firstBranchId = createdBranch.id;
-        }
+        branchIds.push(createdBranch.id);
+
+        await prisma.branchDeliveryConfig.create({
+          data: {
+            restaurantId: createdRestaurant.id,
+            branchId: createdBranch.id,
+            perKmRate: b.perKmRate,
+            minimumFee: b.minimumFee,
+            maxRadiusKm: b.maxRadiusKm,
+            roundingMode: 'ROUND_UP_KM',
+            isActive: true,
+          },
+        });
       }
 
-      if (r.menuItems.length > 0) {
-        await prisma.menuItem.createMany({
-          data: r.menuItems.map((m) => ({
+      const firstBranchId = branchIds[0] ?? null;
+      for (const m of r.menuItems) {
+        const createdItem = await prisma.menuItem.create({
+          data: {
             restaurantId: createdRestaurant.id,
             branchId: firstBranchId,
             name: m.name,
@@ -105,8 +119,20 @@ async function main() {
             sellingPrice: m.sellingPrice,
             foodType: m.foodType,
             isActive: true,
-          })),
+          },
         });
+
+        if (branchIds.length > 0) {
+          await prisma.branchMenuItem.createMany({
+            data: branchIds.map((branchId) => ({
+              restaurantId: createdRestaurant.id,
+              branchId,
+              menuItemId: createdItem.id,
+              isAvailable: true,
+            })),
+            skipDuplicates: true,
+          });
+        }
       }
 
       console.log(

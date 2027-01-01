@@ -1,5 +1,6 @@
 [
   {
+    "code": "PRABHU",
     "slug": "prabhu-egg-center",
     "name": "Prabhu Egg Center Pune",
     "logoUrl": null,
@@ -7,64 +8,72 @@
     "timezone": "Asia/Kolkata",
     "branches": [
       {
+        "code": "PEC-DHRUV",
         "slug": "dhruv",
         "name": "Dhruv",
         "addressLine1": "101 Main Road",
         "city": "Pune",
         "state": "MH",
         "postalCode": "411001",
+        "phone": "9800000001",
         "latitude": 23.0301,
         "longitude": 72.5601,
-        "deliveryRadiusKm": null,
-        "deliveryMinFee": null,
-        "deliveryRatePerKm": null,
         "upiVpa": "dhruv.pec@upi",
-        "upiPayeeName": "Prabhu Egg Center"
+        "upiPayeeName": "Prabhu Egg Center",
+        "perKmRate": 12,
+        "minimumFee": 40,
+        "maxRadiusKm": 50
       },
       {
+        "code": "TEST-B2",
         "slug": "test-branch-two",
         "name": "Test Branch Two",
         "addressLine1": "2 Sample Road",
         "city": "Ahmedabad",
         "state": "Gujarat",
         "postalCode": "380054",
+        "phone": "0000004000",
         "latitude": 23.05,
         "longitude": 72.52,
-        "deliveryRadiusKm": null,
-        "deliveryMinFee": null,
-        "deliveryRatePerKm": null,
         "upiVpa": "do-not-pay.sample@invalid",
-        "upiPayeeName": "SAMPLE ONLY - DO NOT PAY"
+        "upiPayeeName": "SAMPLE ONLY - DO NOT PAY",
+        "perKmRate": 15,
+        "minimumFee": 50,
+        "maxRadiusKm": 20
       },
       {
+        "code": "TEST-NITIN",
         "slug": "nitin",
         "name": "Nitin",
         "addressLine1": "1 Dummy Test Road",
         "city": "Ahmedabad",
         "state": "Gujarat",
         "postalCode": "380001",
+        "phone": "0000004100",
         "latitude": 23.07,
         "longitude": 72.55,
-        "deliveryRadiusKm": null,
-        "deliveryMinFee": null,
-        "deliveryRatePerKm": null,
         "upiVpa": "do-not-pay.nitin@invalid",
-        "upiPayeeName": "SAMPLE ONLY - DO NOT PAY"
+        "upiPayeeName": "SAMPLE ONLY - DO NOT PAY",
+        "perKmRate": 12,
+        "minimumFee": 40,
+        "maxRadiusKm": 50
       },
       {
+        "code": "TEST-DAD",
         "slug": "dad",
         "name": "Dad",
         "addressLine1": "2 Dummy Test Road",
         "city": "Ahmedabad",
         "state": "Gujarat",
         "postalCode": "380001",
+        "phone": "0000004200",
         "latitude": 23,
         "longitude": 72.6,
-        "deliveryRadiusKm": null,
-        "deliveryMinFee": null,
-        "deliveryRatePerKm": null,
         "upiVpa": "do-not-pay.dad@invalid",
-        "upiPayeeName": "SAMPLE ONLY - DO NOT PAY"
+        "upiPayeeName": "SAMPLE ONLY - DO NOT PAY",
+        "perKmRate": 12,
+        "minimumFee": 40,
+        "maxRadiusKm": 50
       }
     ],
     "menuItems": [
@@ -207,6 +216,7 @@
     ]
   },
   {
+    "code": "SK",
     "slug": "sapnas-kitchen",
     "name": "Sapna's Kitchen",
     "logoUrl": "/logos/sapnas-kitchen.svg",
@@ -214,19 +224,21 @@
     "timezone": "Asia/Kolkata",
     "branches": [
       {
+        "code": "SK-MNE",
         "slug": "maninagar-east",
         "name": "Maninagar East",
         "addressLine1": "A-32, Shivshakti Society, Opp. Ishwarkrupa Flat",
         "city": "Ahmedabad",
         "state": "Gujarat",
         "postalCode": "380008",
+        "phone": "+918866021829",
         "latitude": 22.992177,
         "longitude": 72.624767,
-        "deliveryRadiusKm": null,
-        "deliveryMinFee": null,
-        "deliveryRatePerKm": null,
         "upiVpa": "8866121829@ybl",
-        "upiPayeeName": "Sapna's Kitchen"
+        "upiPayeeName": "Sapna's Kitchen",
+        "perKmRate": 12,
+        "minimumFee": 40,
+        "maxRadiusKm": 50
       }
     ],
     "menuItems": [
