@@ -43,6 +43,11 @@ kotlin {
     }
 }
 
+// Without this file the app still builds, with push notifications off.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 flutter {
     source = "../.."
 }

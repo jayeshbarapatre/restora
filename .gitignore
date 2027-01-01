@@ -13,6 +13,8 @@ coverage/
 *.pem
 *.key
 *.p12
+*firebase-adminsdk*.json
+*service-account*.json
 
 # Prisma / DB / Backups / Local Runtime
 *.sql.gz

@@ -1,6 +1,8 @@
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../services/api_client.dart';
+import '../services/push_service.dart';
 
 class HomeShell extends StatefulWidget {
   final RestoraMobileClient client;
@@ -29,10 +31,61 @@ class _HomeShellState extends State<HomeShell> {
   bool _loading = true;
   String? _error;
 
+  final PushService _push = PushService();
+  late final AppLifecycleListener _lifecycle;
+
+  /// Branch of a tapped alert that arrived before the branch list loaded.
+  String? _alertBranchId;
+
   @override
   void initState() {
     super.initState();
     _bootstrapContext();
+    // Catches up on anything that changed while the app was in the background.
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (!_loading) _refreshData();
+      },
+    );
+    _push.start(widget.client, onAlert: _showAlert, onOpened: _openAlert);
+  }
+
+  @override
+  void dispose() {
+    _push.stop();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _showAlert(RemoteMessage message) {
+    if (!mounted) return;
+    final title = message.notification?.title ?? 'New order';
+    final body = message.notification?.body ?? '';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$title\n$body'),
+        duration: const Duration(seconds: 8),
+        action: SnackBarAction(
+          label: 'View',
+          onPressed: () => _openAlert(message),
+        ),
+      ),
+    );
+    if (!_loading) _refreshData();
+  }
+
+  void _openAlert(RemoteMessage message) {
+    if (!mounted) return;
+    final branchId = message.data['branchId'] as String?;
+    setState(() {
+      _tabIndex = 1;
+      if (_loading) {
+        _alertBranchId = branchId;
+      } else if (_branches.any((b) => b['id'] == branchId)) {
+        _branchId = branchId;
+      }
+    });
+    if (!_loading) _refreshData();
   }
 
   Future<void> _bootstrapContext() async {
@@ -55,7 +108,9 @@ class _HomeShellState extends State<HomeShell> {
         _restaurantId = _restaurants.first['id'] as String;
         _branches = await widget.client.getBranches(_restaurantId!);
         if (_branches.isNotEmpty) {
-          _branchId = _branches.first['id'] as String;
+          _branchId = _branches.any((b) => b['id'] == _alertBranchId)
+              ? _alertBranchId
+              : _branches.first['id'] as String;
         }
       }
       await _refreshData();

@@ -29,6 +29,8 @@ const envSchema = z.object({
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().min(1).default(120),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(20),
   BACKUP_DIR: z.string().default('./backups'),
+  /** Firebase service account file, as raw or base64 JSON. Empty switches push off. */
+  FIREBASE_SERVICE_ACCOUNT_JSON: z.string().default(''),
   OSRM_BASE_URL: z.string().url().default('http://127.0.0.1:5000'),
 });
 

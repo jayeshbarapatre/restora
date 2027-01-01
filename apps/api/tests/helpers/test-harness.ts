@@ -4,6 +4,7 @@ import { createApp } from '../../src/app.js';
 import { parseEnv, type AppEnv } from '../../src/config/env.js';
 import { seedRbacCatalog } from '../../prisma/seed.js';
 import type { PasswordResetDeliveryPayload } from '../../src/modules/auth/auth.service.js';
+import type { PushSender } from '../../src/modules/notifications/fcm.sender.js';
 import type { RoadRoutingProvider } from '../../src/modules/delivery/delivery.service.js';
 
 export interface TestContext {
@@ -13,7 +14,7 @@ export interface TestContext {
   resetPayloads: PasswordResetDeliveryPayload[];
   createCustomApp: (
     overrides?: Partial<Record<string, string>>,
-    deps?: { roadRoutingProvider?: RoadRoutingProvider }
+    deps?: { roadRoutingProvider?: RoadRoutingProvider; pushSender?: PushSender }
   ) => Express;
 }
 
@@ -104,7 +105,7 @@ export async function createTestContext(): Promise<TestContext> {
 
   const createCustomApp = (
     overrides?: Partial<Record<string, string>>,
-    deps?: { roadRoutingProvider?: RoadRoutingProvider }
+    deps?: { roadRoutingProvider?: RoadRoutingProvider; pushSender?: PushSender }
   ) => {
     const customEnv = parseEnv({ ...baseEnvConfig, ...overrides });
     return createApp({
@@ -114,6 +115,7 @@ export async function createTestContext(): Promise<TestContext> {
         resetPayloads.push(payload);
       },
       roadRoutingProvider: deps?.roadRoutingProvider,
+      pushSender: deps?.pushSender,
     });
   };
 

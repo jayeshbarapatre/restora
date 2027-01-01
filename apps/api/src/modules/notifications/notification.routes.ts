@@ -6,14 +6,20 @@ import { NotFoundError } from '../../common/errors.js';
 import { asyncHandler, getRouteParam, sendSuccess } from '../../common/http.js';
 import type { AuthMiddleware } from '../../middleware/auth-rbac.js';
 import { validateRequest } from '../../middleware/validate.js';
+import type { PushService } from './push.service.js';
 
 const notificationParamsSchema = z.object({
   notificationId: uuidSchema,
 });
 
+const registerDeviceSchema = z.object({
+  token: z.string().trim().min(20).max(512),
+});
+
 export function createNotificationRouter(
   prisma: PrismaClient,
-  authMiddleware: AuthMiddleware
+  authMiddleware: AuthMiddleware,
+  pushService: PushService
 ): Router {
   const router = Router();
 
@@ -55,6 +61,19 @@ export function createNotificationRouter(
           totalPages: Math.max(1, Math.ceil(total / limit)),
         }
       );
+    })
+  );
+
+  router.put(
+    '/devices',
+    validateRequest({ body: registerDeviceSchema }),
+    asyncHandler(async (req, res) => {
+      await pushService.registerDevice(
+        req.auth!.user.id,
+        req.auth!.sessionId,
+        req.body.token
+      );
+      sendSuccess(res, 200, { registered: true, pushEnabled: pushService.isEnabled });
     })
   );
 

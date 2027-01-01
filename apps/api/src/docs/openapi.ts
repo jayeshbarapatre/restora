@@ -131,6 +131,14 @@ export const openApiSpec = {
         responses: { '200': { description: 'Paginated notifications' } },
       },
     },
+    '/notifications/devices': {
+      put: {
+        summary: "Register this phone's Firebase token for push notifications",
+        tags: ['Notifications'],
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Device registered' } },
+      },
+    },
     '/platform/dashboard': {
       get: {
         summary: 'Super Admin operational dashboard metrics (non-financial)',

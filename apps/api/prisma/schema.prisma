@@ -361,6 +361,7 @@ model User {
   auditLogs                  AuditLog[]
   initiatedBackups           BackupJob[]
   notifications              Notification[]
+  pushDevices                PushDevice[]
   recordedManualSales        ManualSaleEntry[]
   recordedExpenses           Expense[]
   staffProfile               StaffProfile?
@@ -629,6 +630,21 @@ model Notification {
 
   @@index([userId, isRead, createdAt(sort: Desc)])
   @@map("notifications")
+}
+
+/// Phone that receives push notifications for the login (token family) it registered from
+model PushDevice {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  tokenFamilyId String   @unique @map("token_family_id") @db.Uuid
+  token         String   @unique @db.VarChar(512)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_devices")
 }
 
 /// Monthly revenue target of one branch

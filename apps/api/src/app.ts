@@ -8,7 +8,7 @@ import rateLimit from 'express-rate-limit';
 import swaggerUi from 'swagger-ui-express';
 import type { PrismaClient } from '@prisma/client';
 import type { AppEnv } from './config/env.js';
-import { createLogger } from './config/logger.js';
+import { createLogger, type AppLogger } from './config/logger.js';
 import { AuthorizationError, NotFoundError } from './common/errors.js';
 import { sendSuccess } from './common/http.js';
 import { openApiSpec } from './docs/openapi.js';
@@ -28,7 +28,13 @@ import {
   HttpOsrmRoutingProvider,
   type RoadRoutingProvider,
 } from './modules/delivery/delivery.service.js';
+import {
+  FcmPushSender,
+  parseServiceAccount,
+  type PushSender,
+} from './modules/notifications/fcm.sender.js';
 import { createNotificationRouter } from './modules/notifications/notification.routes.js';
+import { PushService } from './modules/notifications/push.service.js';
 import { createHrPayrollRouter } from './modules/operations/hr-payroll.routes.js';
 import { createInventoryRecipesRouter } from './modules/operations/inventory-recipes.routes.js';
 import { createSalesExpensesRouter } from './modules/operations/sales-expenses.routes.js';
@@ -43,6 +49,21 @@ export interface CreateAppOptions {
   prisma: PrismaClient;
   passwordResetNotifier?: PasswordResetNotifier;
   roadRoutingProvider?: RoadRoutingProvider;
+  pushSender?: PushSender;
+}
+
+/** A bad Firebase key switches push off instead of taking ordering down. */
+function createPushSender(env: AppEnv, logger: AppLogger): PushSender | null {
+  if (!env.FIREBASE_SERVICE_ACCOUNT_JSON.trim()) {
+    logger.info('FIREBASE_SERVICE_ACCOUNT_JSON is not set; push notifications are off');
+    return null;
+  }
+  try {
+    return new FcmPushSender(parseServiceAccount(env.FIREBASE_SERVICE_ACCOUNT_JSON));
+  } catch (err) {
+    logger.error({ err }, 'Push notifications are off');
+    return null;
+  }
 }
 
 export function createApp(options: CreateAppOptions): Express {
@@ -115,6 +136,12 @@ export function createApp(options: CreateAppOptions): Express {
     passwordResetNotifier
   );
 
+  const pushService = new PushService(
+    prisma,
+    options.pushSender ?? createPushSender(env, logger),
+    logger
+  );
+
   // Health & Readiness
   app.get('/api/v1/health', async (_req, res, next) => {
     try {
@@ -135,10 +162,16 @@ export function createApp(options: CreateAppOptions): Express {
   app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
   // Core Domain Routers
-  app.use('/api/v1/public', createPublicOrderingRouter(prisma, roadRoutingProvider));
+  app.use(
+    '/api/v1/public',
+    createPublicOrderingRouter(prisma, roadRoutingProvider, pushService)
+  );
   app.use('/api/v1/auth', createAuthRouter(authService, authMiddleware, env));
   app.use('/api/v1/rbac', createRbacRouter(prisma, authMiddleware));
-  app.use('/api/v1/notifications', createNotificationRouter(prisma, authMiddleware));
+  app.use(
+    '/api/v1/notifications',
+    createNotificationRouter(prisma, authMiddleware, pushService)
+  );
   app.use('/api/v1/platform', createPlatformRouter(prisma, authMiddleware));
   app.use('/api/v1/restaurants', createRestaurantRouter(prisma, authMiddleware));
   app.use('/api/v1/restaurants', createBranchRouter(prisma, authMiddleware));

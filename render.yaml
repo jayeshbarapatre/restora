@@ -32,5 +32,7 @@ services:
         sync: false
       - key: JWT_ACCESS_SECRET
         generateValue: true
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
       - key: CORS_ALLOWED_ORIGINS
         value: "https://restora-1qp.pages.dev,https://restora-admin.pages.dev"

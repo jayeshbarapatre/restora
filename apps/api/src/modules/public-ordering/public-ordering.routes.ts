@@ -36,6 +36,7 @@ import {
   type RoadRoutingProvider,
 } from '../delivery/delivery.service.js';
 import { notifyBranchUsers } from '../notifications/notification.service.js';
+import type { PushService } from '../notifications/push.service.js';
 
 const restaurantSlugParamsSchema = z.object({
   restaurantSlug: z.string().trim().min(2).max(80),
@@ -69,7 +70,8 @@ function generateTrackingToken(): string {
 
 export function createPublicOrderingRouter(
   prisma: PrismaClient,
-  routingProvider: RoadRoutingProvider
+  routingProvider: RoadRoutingProvider,
+  pushService: PushService
 ): Router {
   const router = Router();
 
@@ -830,6 +832,23 @@ export function createPublicOrderingRouter(
         return order;
       });
 
+      // Shown on the lock screen, so it leaves out customer details.
+      pushService.notifyBranch({
+        restaurantId: restaurant.id,
+        branchId: selectedBranch.id,
+        permission: 'order.online:read',
+        message: {
+          title: isAdvanceOrder ? 'New advance order' : 'New order',
+          body: `#${created.orderNumber} · ${created.orderType.toLowerCase()} · ₹${formatMoney(created.totalAmount)} · ${selectedBranch.name}`,
+          tag: `order-${created.id}`,
+          data: {
+            type: isAdvanceOrder ? 'ADVANCE_ORDER_NEW' : 'ORDER_NEW',
+            orderId: created.id,
+            branchId: selectedBranch.id,
+          },
+        },
+      });
+
       const responsePayload: PublicOrderCreated = {
         orderId: created.id,
         orderNumber: created.orderNumber,
@@ -979,6 +998,22 @@ export function createPublicOrderingRouter(
         });
 
         return nextOrder;
+      });
+
+      pushService.notifyBranch({
+        restaurantId: restaurant.id,
+        branchId: order.branchId,
+        permission: 'payment.upi:verify',
+        message: {
+          title: 'Check UPI payment',
+          body: `Customer submitted a UTR for #${updated.orderNumber} (₹${formatMoney(updated.totalAmount)}).`,
+          tag: `utr-${updated.id}`,
+          data: {
+            type: 'ORDER_UPI_CLAIMED',
+            orderId: updated.id,
+            branchId: order.branchId,
+          },
+        },
       });
 
       const payload: UpiClaimPayload = {

@@ -267,6 +267,10 @@ class RestoraMobileClient {
     return data;
   }
 
+  Future<void> registerPushDevice(String token) async {
+    await request('PUT', '/notifications/devices', body: {'token': token});
+  }
+
   Future<List<Map<String, dynamic>>> getPlatformRestaurants() async {
     final list = await request('GET', '/platform/restaurants?page=1&limit=50')
         as List<dynamic>;
