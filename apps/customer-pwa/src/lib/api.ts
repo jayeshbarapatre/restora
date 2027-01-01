@@ -22,19 +22,43 @@ async function apiRequest<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const response = await fetch(`${API_ORIGIN}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers ?? {}),
-    },
-  });
+  const method = (options.method ?? 'GET').toUpperCase();
+  const maxAttempts = method === 'GET' ? 4 : 1;
 
-  const json = (await response.json()) as ApiEnvelope<T>;
-  if (!response.ok || !json.success) {
-    throw new Error(json.error?.message || `Request failed (${response.status})`);
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const response = await fetch(`${API_ORIGIN}${path}`, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(options.headers ?? {}),
+        },
+      });
+
+      if (
+        method === 'GET' &&
+        (response.status === 502 || response.status === 503 || response.status === 504) &&
+        attempt < maxAttempts
+      ) {
+        await new Promise((r) => setTimeout(r, 3000));
+        continue;
+      }
+
+      const json = (await response.json()) as ApiEnvelope<T>;
+      if (!response.ok || !json.success) {
+        throw new Error(json.error?.message || `Request failed (${response.status})`);
+      }
+      return json.data;
+    } catch (err) {
+      if (method === 'GET' && attempt < maxAttempts && err instanceof TypeError) {
+        await new Promise((r) => setTimeout(r, 3000));
+        continue;
+      }
+      throw err;
+    }
   }
-  return json.data;
+
+  throw new Error('Request failed after retries');
 }
 
 export function fetchPublicRestaurant(
