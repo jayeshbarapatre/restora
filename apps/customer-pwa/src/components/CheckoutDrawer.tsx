@@ -118,31 +118,39 @@ export function CheckoutDrawer({
       : null;
   const subtotal = branchCart?.subtotal ?? menuSubtotal;
 
-  const handleUseCurrentLocation = () => {
-    if (!navigator.geolocation) {
-      setQuoteError('Geolocation is not supported by this browser.');
-      return;
-    }
-    setQuoteError(null);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLatitude(pos.coords.latitude.toFixed(6));
-        setLongitude(pos.coords.longitude.toFixed(6));
-        setQuote(null);
-      },
-      () => {
-        setQuoteError('Unable to read GPS location. Enter coordinates manually.');
+  const geocodeAddress = async (
+    line1: string,
+    cityName: string,
+    pin: string
+  ): Promise<{ lat: number; lon: number } | null> => {
+    const queries = [
+      [line1.trim(), cityName.trim(), pin.trim(), 'India'].filter(Boolean).join(', '),
+      [cityName.trim(), pin.trim(), 'India'].filter(Boolean).join(', '),
+    ];
+    for (const q of queries) {
+      if (!q) continue;
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`,
+          { headers: { Accept: 'application/json' } }
+        );
+        if (!res.ok) continue;
+        const rows = (await res.json()) as Array<{ lat?: string; lon?: string }>;
+        if (rows[0]?.lat && rows[0]?.lon) {
+          const lat = Number(rows[0].lat);
+          const lon = Number(rows[0].lon);
+          if (Number.isFinite(lat) && Number.isFinite(lon)) {
+            return { lat, lon };
+          }
+        }
+      } catch {
+        // try fallback query
       }
-    );
+    }
+    return null;
   };
 
-  const handleCheckDeliveryQuote = async () => {
-    const lat = Number(latitude);
-    const lon = Number(longitude);
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) || latitude === '' || longitude === '') {
-      setQuoteError('Enter valid latitude and longitude to calculate road distance.');
-      return;
-    }
+  const runDeliveryQuote = async (lat: number, lon: number) => {
     setQuoteLoading(true);
     setQuoteError(null);
     try {
@@ -167,6 +175,58 @@ export function CheckoutDrawer({
     } finally {
       setQuoteLoading(false);
     }
+  };
+
+  const handleUseCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      setQuoteError('Geolocation is not supported by this browser.');
+      return;
+    }
+    setQuoteError(null);
+    setQuoteLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lon = Number(pos.coords.longitude.toFixed(6));
+        setLatitude(String(lat));
+        setLongitude(String(lon));
+        void runDeliveryQuote(lat, lon);
+      },
+      () => {
+        setQuoteLoading(false);
+        setQuoteError(
+          'Unable to read GPS location. Please enter your street, city, and PIN code above.'
+        );
+      }
+    );
+  };
+
+  const handleCheckDeliveryQuote = async () => {
+    let lat = Number(latitude);
+    let lon = Number(longitude);
+
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || latitude === '' || longitude === '') {
+      if (city.trim().length < 2 && postalCode.trim().length < 4) {
+        setQuoteError('Please enter your address, city, and PIN code—or tap Use GPS.');
+        return;
+      }
+      setQuoteLoading(true);
+      setQuoteError(null);
+      const coords = await geocodeAddress(addressLine1, city, postalCode);
+      if (!coords) {
+        setQuoteLoading(false);
+        setQuoteError(
+          'Could not locate this address automatically. Please tap "Use GPS" or enter a clearer area name and PIN code.'
+        );
+        return;
+      }
+      lat = coords.lat;
+      lon = coords.lon;
+      setLatitude(String(lat));
+      setLongitude(String(lon));
+    }
+
+    await runDeliveryQuote(lat, lon);
   };
 
   const deliveryFee = orderType === 'DELIVERY' && quote?.eligible && quote.selectedBranch
@@ -389,7 +449,12 @@ export function CheckoutDrawer({
                 type="text"
                 required
                 value={addressLine1}
-                onChange={(e) => setAddressLine1(e.target.value)}
+                onChange={(e) => {
+                  setAddressLine1(e.target.value);
+                  setLatitude('');
+                  setLongitude('');
+                  setQuote(null);
+                }}
                 placeholder="House / Flat, Street, Landmark"
                 className="input w-full"
               />
@@ -399,7 +464,12 @@ export function CheckoutDrawer({
                   type="text"
                   required
                   value={city}
-                  onChange={(e) => setCity(e.target.value)}
+                  onChange={(e) => {
+                    setCity(e.target.value);
+                    setLatitude('');
+                    setLongitude('');
+                    setQuote(null);
+                  }}
                   placeholder="City"
                   className="input w-full"
                 />
@@ -407,37 +477,13 @@ export function CheckoutDrawer({
                   type="text"
                   required
                   value={postalCode}
-                  onChange={(e) => setPostalCode(e.target.value)}
+                  onChange={(e) => {
+                    setPostalCode(e.target.value);
+                    setLatitude('');
+                    setLongitude('');
+                    setQuote(null);
+                  }}
                   placeholder="PIN Code"
-                  className="input w-full"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <input
-                  type="number"
-                  step="any"
-                  required
-                  aria-label="Latitude"
-                  value={latitude}
-                  onChange={(e) => {
-                    setLatitude(e.target.value);
-                    setQuote(null);
-                  }}
-                  placeholder="Latitude (e.g. 23.0225)"
-                  className="input w-full"
-                />
-                <input
-                  type="number"
-                  step="any"
-                  required
-                  aria-label="Longitude"
-                  value={longitude}
-                  onChange={(e) => {
-                    setLongitude(e.target.value);
-                    setQuote(null);
-                  }}
-                  placeholder="Longitude (e.g. 72.5714)"
                   className="input w-full"
                 />
               </div>
